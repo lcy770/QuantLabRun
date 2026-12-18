@@ -37,7 +37,7 @@ def prediction_for(evaluator, candidates, selected, segment, weights=None):
                for i, weight in zip(selected, coefficients))
 
 
-def portfolio_curve(scoring, signal, settings, *, benchmark=False, gross=False):
+def portfolio_curve(scoring, signal, settings, *, benchmark=False, gross=False, exposure=None, target_weights=None):
     """收盘排序、次日开盘执行、实际成交日记账，按交易日间隔调仓。"""
     back = scoring.panel.max_backtrack_days
     arrays = {name: np.asarray(values[back:], dtype=float) for name, values in scoring.panel._arrays.items()}
@@ -47,6 +47,8 @@ def portfolio_curve(scoring, signal, settings, *, benchmark=False, gross=False):
     shares = np.zeros(opening.shape[1])
     marked = np.zeros_like(shares)
     pending = None
+    pending_exposure = 1.0
+    pending_weights = None
     previous = initial
     rows, orders, fills = [], 0, 0
     fee_rate = 0.0 if gross else settings.get("fee_rate", 0.0015)
@@ -54,6 +56,20 @@ def portfolio_curve(scoring, signal, settings, *, benchmark=False, gross=False):
     minimum = 0.0 if gross else settings.get("minimum_fee", 5.0)
     top = opening.shape[1] if benchmark else min(settings.get("top_k", 50), opening.shape[1])
     interval = settings.get("rebalance_days", 20)
+    if exposure is not None:
+        exposure = np.asarray(exposure, dtype=float)
+        rebalance = exposure[np.arange(len(opening)) % interval == 0] if exposure.shape == (len(opening),) else ()
+        if not len(rebalance) or not np.isfinite(rebalance).all() or np.any((rebalance < 0.) | (rebalance > 1.)):
+            raise ValueError("Portfolio exposure must be between zero and one on every rebalance date")
+    if target_weights is not None:
+        target_weights = np.asarray(target_weights, dtype=float)
+        scheduled = target_weights[::interval] if target_weights.shape == opening.shape else np.empty((0, 0))
+        if (not len(scheduled) or not np.isfinite(scheduled).all() or np.any(scheduled < 0.)
+                or np.any(scheduled.sum(1) > 1. + 1e-8)):
+            raise ValueError("Portfolio weights must be nonnegative and sum to at most one on every rebalance date")
+    hold_buffer = int(settings.get("hold_buffer", 0))
+    if hold_buffer < 0:
+        raise ValueError("The portfolio hold buffer cannot be negative")
     for day in range(len(opening)):
         valid_open = np.isfinite(opening[day]) & (opening[day] > 0)
         volume = arrays.get("volume")
@@ -67,7 +83,8 @@ def portfolio_curve(scoring, signal, settings, *, benchmark=False, gross=False):
             at_open = np.where(valid_open, opening[day], marked)
             equity = cash + float(np.dot(shares, at_open))
             target = np.zeros_like(shares)
-            target[pending] = equity / max(top, 1) / np.maximum(opening[day, pending], 1e-300)
+            allocation = 1. / max(top, 1) if pending_weights is None else pending_weights
+            target[pending] = equity * pending_exposure * allocation / np.maximum(opening[day, pending], 1e-300)
             sell_allowed = tradable.copy()
             buy_allowed = tradable.copy()
             if "if_down" in arrays:
@@ -117,12 +134,26 @@ def portfolio_curve(scoring, signal, settings, *, benchmark=False, gross=False):
                      "commission": cost / previous, "cash_weight": cash / max(equity, 1e-300)})
         previous = equity
         pending = None
+        pending_weights = None
         if day < len(signal) and day % interval == 0:
             valid = np.isfinite(signal[day])
-            if benchmark:
+            pending_exposure = 1. if exposure is None else exposure[day]
+            if pending_exposure == 0.:
+                pending = np.empty(0, dtype=int)
+            elif target_weights is not None:
+                selected = np.flatnonzero(target_weights[day] > 0.)
+                order = np.lexsort((selected, -np.nan_to_num(signal[day, selected], nan=-np.inf)))
+                pending = selected[order]
+                pending_weights = target_weights[day, pending]
+            elif benchmark:
                 pending = np.arange(opening.shape[1])
             elif valid.any() and np.ptp(signal[day, valid]) > 1e-12:
-                pending = np.lexsort((np.arange(len(shares)), -np.where(valid, signal[day], -np.inf)))[:top]
+                ordered = np.lexsort((np.arange(len(shares)), -np.where(valid, signal[day], -np.inf)))
+                if hold_buffer:
+                    preferred = ordered[:top + hold_buffer]
+                    retained = preferred[(shares[preferred] > 1e-12) & valid[preferred]][:top]
+                    ordered = np.concatenate((retained, ordered[~np.isin(ordered, retained)]))
+                pending = ordered[:top]
                 pending = pending[valid[pending]]
     nav = np.array([row["nav"] for row in rows])
     return {"net_return": float(nav[-1] - 1), "maximum_drawdown": float(np.min(nav / np.maximum.accumulate(nav) - 1)),

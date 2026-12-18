@@ -61,6 +61,10 @@ def _prepare_extension(protocol, source, output, request):
     config["study_profile"] = settings
     if phase in {"lower", "upper"}:
         config[phase]["iterations"] = settings[f"{phase}_iterations"]
+    if "continuation_samples" in request:
+        config["lower"]["continuation_samples"] = request["continuation_samples"]
+    if "torch_threads" in request:
+        config["torch_threads"] = request["torch_threads"]
     lineage = {"request": request, "phase": phase, "previous_seconds": spent, "target_seconds": target,
                "source_protocol_fingerprint": parent["fingerprint"], "source_checkpoints": checksums,
                "source_implementation_hash": parent["config"]["implementation_hash"]}
@@ -92,7 +96,8 @@ def _prepare_extension(protocol, source, output, request):
         ready.replace(output)
 
 
-def extend_study(protocol, source, output, node, seed, hours, *, train_only=False):
+def extend_study(protocol, source, output, node, seed, hours, *, train_only=False, continuation_samples=None,
+                 torch_threads=None):
     """追加指定小时；重复同一命令恢复同一轮，下一轮需指定新的输出目录。"""
     if type(seed) is not int or seed < 0:
         raise ValueError("seed must be a nonnegative integer")
@@ -109,6 +114,14 @@ def extend_study(protocol, source, output, node, seed, hours, *, train_only=Fals
     protocol, source, output = Path(protocol).resolve(), Path(source).resolve(), Path(output).resolve()
     request = {"protocol": str(protocol), "source": str(source), "node": node,
                "seed": seed, "additional_hours": float(hours)}
+    if continuation_samples is not None:
+        if type(continuation_samples) is not int or continuation_samples < 0:
+            raise ValueError("continuation_samples must be a nonnegative integer")
+        request["continuation_samples"] = continuation_samples
+    if torch_threads is not None:
+        if type(torch_threads) is not int or torch_threads < 1:
+            raise ValueError("torch_threads must be a positive integer")
+        request["torch_threads"] = torch_threads
     child_protocol = output / "protocol" / "protocol.json"
     if output.exists():
         if not child_protocol.is_file():

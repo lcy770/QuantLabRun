@@ -1,7 +1,7 @@
 """冻结起点批采样、候选准入以及上层成员选择的真实执行路径。"""
 from __future__ import annotations
 
-from collections import defaultdict
+from collections import Counter, defaultdict
 from concurrent.futures import ProcessPoolExecutor
 from contextlib import contextmanager
 from dataclasses import replace
@@ -16,7 +16,7 @@ import torch
 from .io import check_budget, append_json
 from .models import Observation
 from .ppo import complete_returns, gae_targets
-from .selection_evaluation import SelectionEvaluator, load_selection_task
+from .selection_evaluation import ContinuationQuality, SelectionEvaluator, load_selection_task
 from .selection_models import GeneratorPolicy
 
 
@@ -33,6 +33,20 @@ class StartBank:
     def observe(self, evaluator, limit, remaining=1.0):
         """从质量与低访问起点轮换构造固定短名单，末动作由网络表示 NEW。"""
         entries = list(self.entries.values())
+        market = getattr(evaluator, "lower_market", ())
+
+        def statistics(entry, quality, known):
+            count = max(entry["attempts"], 1)
+            return (quality, np.log1p(entry["attempts"]), entry["reward_sum"] / count,
+                    entry["qualified"] / count, entry["duplicates"] / count,
+                    float(known), float(entry["attempts"] == 0))
+
+        if limit is None:
+            self.fixed_library = True
+            return Observation(tuple(self.entries), tuple(e["tree"] for e in entries),
+                               tuple(statistics(e, 0.0, True) for e in entries),
+                               (), (), 0.0, remaining, market=market)
+
         assessed = {entry["tree"].id: evaluator.assess(entry["tree"], "start")[0] for entry in entries}
         qualities = {identity: candidate.quality for identity, candidate in assessed.items()}
         # 用本任务G段信号去重，同时为旧检查点中的起点库补齐信号身份。
@@ -48,16 +62,9 @@ class StartBank:
             if len(chosen) >= min(limit, len(entries)):
                 break
 
-        def statistics(entry, quality, known):
-            """将 G 段质量和历史扩展统计映射到复用起点网络的七维输入。"""
-            count = max(entry["attempts"], 1)
-            return (quality, np.log1p(entry["attempts"]), entry["reward_sum"] / count,
-                    entry["qualified"] / count, entry["duplicates"] / count,
-                    float(known), float(entry["attempts"] == 0))
-
         return Observation(tuple(e["tree"].id for e in chosen), tuple(e["tree"] for e in chosen),
                            tuple(statistics(e, qualities[e["tree"].id], e["known"]) for e in chosen),
-                           (), (), 0.0, remaining, statistics(self.new, 0.0, False))
+                           (), (), 0.0, remaining, statistics(self.new, 0.0, False), market=market)
 
     def commit(self, proposals):
         """批末一次性提交 G 段质量成本奖励统计与合格新起点，保持 R 信息不可见。"""
@@ -68,7 +75,7 @@ class StartBank:
             entry["reward_sum"] += proposal["base_reward"]
             entry["qualified"] += int(proposal["eligible"])
             entry["duplicates"] += int(proposal.get("duplicate", False))
-            if proposal["eligible"] and not proposal.get("duplicate", False):
+            if not getattr(self, "fixed_library", False) and proposal["eligible"] and not proposal.get("duplicate", False):
                 candidate = proposal["candidate"]
                 hashes = getattr(self, "signal_hashes", set())
                 if candidate.tree.id not in self.entries and candidate.signal_hash not in hashes:
@@ -198,6 +205,58 @@ def expected_edit_value(editor, measure_quality, cost_rate, counters):
     return expected
 
 
+def sampled_edit_value(editor, measure_quality, cost_rate, counters, samples, rng):
+    """保留精确 STOP 概率，并在继续编辑的条件分布中有放回地抽取合法后继。"""
+    @lru_cache(maxsize=128)
+    def task_query(task):
+        return editor.task_embedding(task, editor.actor_encoder, editor.actor_task) if editor.use_task else None
+
+    @lru_cache(maxsize=1024)
+    @torch.no_grad()
+    def expected(tree, step, task):
+        check_budget()
+        started = perf_counter()
+        paths, positions, replacements_at, _ = editor._sampling_distributions(tree, step, task_query(task))
+        probabilities = positions.logits.double().softmax(dim=0).tolist()
+        decision_seconds = perf_counter() - started
+        if len(probabilities) != len(paths) + 1:
+            raise ValueError("sampled continuation requires a lower STOP action")
+        edit_probabilities, stop_probability = probabilities[:-1], probabilities[-1]
+        edit_mass = fsum(edit_probabilities)
+        terminal_quality, terminal_seconds = measure_quality(editor.as_node(tree))
+        counters["policy_states"] += 1
+        counters["terminal_evaluations"] += 1
+        cost_terms = [decision_seconds, stop_probability * terminal_seconds]
+        successors = defaultdict(float)
+        if edit_mass > 0:
+            weight = edit_mass / samples
+            positions_sampled = Counter(rng.choices(range(len(paths)), weights=edit_probabilities, k=samples))
+            counters["sampled_transitions"] += samples
+            for index, count in positions_sampled.items():
+                started = perf_counter()
+                choices, edits = replacements_at(index)
+                weights = edits.logits.double().softmax(dim=0).tolist()
+                cost_terms.append(weight * count * (perf_counter() - started))
+                for action_index, multiplicity in Counter(
+                    rng.choices(range(len(choices)), weights=weights, k=count)
+                ).items():
+                    started = perf_counter()
+                    after = editor.edit_kernel.apply(tree, choices[action_index])
+                    mass = weight * multiplicity
+                    cost_terms.append(mass * (perf_counter() - started))
+                    successors[after] += mass
+        states = [(after, step, task) for after in successors]
+        values = []
+        for offset in range(0, len(states), 256):
+            values.extend(editor.state_values(states[offset:offset + 256]).double().tolist())
+        counters["critic_successors"] += len(states)
+        return (stop_probability * terminal_quality
+                + fsum(prob * value for prob, value in zip(successors.values(), values, strict=True))
+                - cost_rate * fsum(cost_terms))
+
+    return expected
+
+
 def quality_change_rewards(proposal, editor, measure_quality, cost_rate):
     """起点记初始质量，编辑只记质量差，STOP一次扣除整条轨迹成本。"""
     trajectory = proposal["rows"]
@@ -237,6 +296,7 @@ def lower_targets(policy, proposals, config, contributions, evaluator, reference
     eta = config["reward"]["eta"] if contributions is not None else 0.0
     contributions = contributions or {}
     settings = config["lower"]
+    continuation_samples = settings.get("continuation_samples", 0)
     learned_stop = settings.get("learned_stop", False)
     quality_delta = settings.get("quality_delta_reward", False)
     rows, feedback = [], []
@@ -247,23 +307,36 @@ def lower_targets(policy, proposals, config, contributions, evaluator, reference
     cost_rate = config["reward"]["kappa"] / reference_seconds if learned_stop else 0.0
     summary = {"states": len(choices), "policy_states": 0, "legal_transitions": 0,
                "terminal_evaluations": 0, "wall_seconds": 0.0, "evaluator_calls": 0}
+    if continuation_samples:
+        summary.update(samples_per_state=continuation_samples, sampled_transitions=0, critic_successors=0)
     expected, measure_quality = None, None
     if choices:
         if evaluator is None:
             raise ValueError("continuation requires a task evaluator")
         started = perf_counter()
         panels = {name: evaluator.panels[name] for name in ("fit", "search")}
-        branch_evaluator = SelectionEvaluator(evaluator.grammar, panels, evaluator.config)
+        if continuation_samples:
+            branch_evaluator = ContinuationQuality(evaluator.grammar, panels, evaluator.config)
+            score = branch_evaluator.quality
+        else:
+            branch_evaluator = SelectionEvaluator(evaluator.grammar, panels, evaluator.config)
+
+            def score(tree):
+                return branch_evaluator.assess(tree, "continuation")[0].quality
 
         @lru_cache(maxsize=1024)
         def measure_quality(tree):
             """实际编辑和假设停止共用同一份质量和首次评价用时。"""
             check_budget()
             begin = perf_counter()
-            quality = branch_evaluator.assess(tree, "continuation")[0].quality
+            quality = score(tree)
             return quality, perf_counter() - begin
 
-        expected = expected_edit_value(policy.editor, measure_quality, cost_rate, summary)
+        if continuation_samples:
+            rng = random.Random(proposals[0].get("seed", 0))
+            expected = sampled_edit_value(policy.editor, measure_quality, cost_rate, summary, continuation_samples, rng)
+        else:
+            expected = expected_edit_value(policy.editor, measure_quality, cost_rate, summary)
     offsets = []
     for proposal in proposals:
         d = contributions.get(proposal["proposal_id"], {}).get("value", 0.0)
@@ -324,7 +397,10 @@ def initialize_worker(config):
     torch.use_deterministic_algorithms(True)
     grammar = Grammar(**config["grammar"])
     _generator = GeneratorPolicy(grammar, config["width"], config["corpus"]["noise_steps"],
-                                 learned_stop=config["lower"].get("learned_stop", False))
+                                 learned_stop=config["lower"].get("learned_stop", False),
+                                 market_width=config.get("market_width", 0),
+                                 full_bank_size=config["lower"].get("full_bank_size", 0),
+                                 start_exploration=config["lower"].get("start_exploration", 0.1))
     _evaluators = {}
 
 
@@ -427,6 +503,9 @@ def build_candidate_pool(generator, evaluator, bank, config, rng, reference_seco
                     rows[0].get("error", "no generated formula") if rows else "no generated formula")
                 append_json(output / "generation_attempts.jsonl", {"tag": tag, "task": task["name"],
                     "proposal_id": proposal["proposal_id"], "source_id": proposal["source_id"],
+                    **({"start_probability": float(np.exp(rows[0]["logp"])),
+                        "start_action_count": len(observation.ids)}
+                       if config["lower"].get("full_bank_size") and rows and "logp" in rows[0] else {}),
                     "expression": candidate.tree.text() if candidate else None,
                     "direction": candidate.direction if candidate else 0,
                     "metrics": candidate.search_metrics if candidate else None, "error": error,
@@ -492,7 +571,7 @@ def select_members(selector, observation, evaluator, candidates, *, segment="fee
         else:
             available = [i for i in range(len(candidates)) if i not in selected]
             if method == "random":
-                index = rng.choice([*available, len(candidates)])
+                index = rng.choice(available if observation.fixed_count and available else [*available, len(candidates)])
             elif method == "quality":
                 index = max(available, key=lambda i: state.features[i][0]) if available else len(candidates)
             elif method == "forward_selection":
@@ -501,7 +580,7 @@ def select_members(selector, observation, evaluator, candidates, *, segment="fee
                           for i in available]
                 current = evaluator.utility(candidates, selected, "validation")["utility"]
                 best = max(scores, default=(current, len(candidates)))
-                index = best[1] if best[0] > current + 1e-12 else len(candidates)
+                index = best[1] if (available and observation.fixed_count) or best[0] > current + 1e-12 else len(candidates)
             elif method == "forward_exchange":
                 index = planned[len(selected)] if len(selected) < len(planned) else len(candidates)
             else:

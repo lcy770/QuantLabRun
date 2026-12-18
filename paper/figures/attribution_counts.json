@@ -1,0 +1,9 @@
+{
+  "updates": 274,
+  "proposals": 1644,
+  "negative": 235,
+  "zero": 1206,
+  "positive": 203,
+  "maximum_arithmetic_residual": 4.440892098500626e-16,
+  "source": "var/experiments/market_dual_csi_history_adaptive_gpu_20261201/results/seed_0/nodes/market_dual_ppo/training_history.json"
+}

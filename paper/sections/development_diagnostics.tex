@@ -1,0 +1,79 @@
+\section{Supplementary Historical Diagnostics}
+\label{sec:development-diagnostics}
+
+\subsection{Pool-year trading outcomes}
+
+\begin{table}[t]
+\centering
+\setlength{\tabcolsep}{3.8pt}
+\begin{tabular}{lrrrr}
+\toprule
+Pool--year & IC & Rand. & IC PPO & Top50 \\
+\midrule
+300--2023 & $-7.60$ & $-1.24$ & $-5.05$ & $-2.69$ \\
+500--2023 & $-0.19$ & $-0.17$ & $-0.97$ & $-1.38$ \\
+300--2024 & $-2.60$ & $+0.25$ & $-1.65$ & $+0.73$ \\
+500--2024 & $-12.48$ & $-4.75$ & $-12.64$ & $-9.58$ \\
+300--2025 & $-16.02$ & $-14.14$ & $-14.68$ & $-12.74$ \\
+500--2025 & $-9.65$ & $-6.69$ & $-6.23$ & $-8.72$ \\
+\bottomrule
+\end{tabular}
+\caption{Net excess in percent for the individual fixed-size arms, before applying the annual method lock. IC is historical IC ranking. IC PPO describes the combination-utility reward, and Top50 describes the execution-aligned PPO.}
+\label{tab:periods}
+\end{table}
+
+Table~\ref{tab:periods} records the individual arms from which the main text computes its means. The second-half dates are 3 July--29 December 2023, 1 July--31 December 2024, and 1 July--31 December 2025. The first-half lock pairs Top50-reward PPO with historical IC in 2023, IC-reward PPO with historical IC in 2024, and Top50-reward PPO with random selection in 2025. The test excess differences are \(+1.86\), \(+0.40\), and \(-0.32\) percentage points, respectively. All three meet the drawdown tolerance. Two meet the joint gate.
+
+\subsection{Perturbation and edit intervention}
+
+\begin{table}[t]
+\centering
+\begin{tabular}{lrrr}
+\toprule
+Edit intervention & Search & Both & Trade \\
+\midrule
+Perturb, random & 18 & 5 & 0 \\
+Direct random & 29 & 7 & 2 \\
+Perturb, PPO & 19 & 5 & 0 \\
+Direct PPO & 28 & 4 & 1 \\
+Direct local & 40 & 7 & 0 \\
+\bottomrule
+\end{tabular}
+\caption{A distinct intervention with 192 matched attempts per arm. Search counts distinct eligible signals after removing near-duplicates. Both is the number passing two forward windows. Trade additionally requires all individual trading gates.}
+\label{tab:edit}
+\end{table}
+
+The intervention pairs the same root formulas over six pool-year windows, with 32 attempts per arm in each. A similarity threshold of 0.995 against bank and accepted signals supplements structural deduplication. All three trading passes came from CSI 300 in 2024. Repeated discovery of the same formula by different arms is possible, and treatment counts refer to their respective arms. In the older frozen checkpoint, mean later quality after perturbation moved from \(-0.710\) to \(-0.801\) for CSI 300 and from \(-1.000\) to \(-0.661\) for CSI 500. This older checkpoint already used later data in fitting and serves as a mechanism probe.
+
+\subsection{Cardinality under known rewards}
+
+A separate intervention uses twelve real half-year candidate menus with constructed terminal rewards and three optimizer seeds per window. In one condition the best count is five for both pools. In the other it is five for CSI 300 and fifteen for CSI 500. The original selector recovered the designated counts in 2/36 and 4/36 fits. PPO combined with a count prior recovered them in 36/36 fits in each condition. The count prior alone recovered both in 12/12 windows. The constructed signal identifies an accessible count-level target. On later real-return historical tests, the count-prior variant passed two of three windows in both eras on CSI 300, and zero of three and two of three on CSI 500. Those era-level results remain development evidence.
+
+\subsection{Attribution and continuation cost}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/attribution.pdf}
+\caption{Observed deletion-credit counts in the archived adaptive-bank run. Zero includes proposals without assigned credit.}
+\label{fig:attribution}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/continuation.pdf}
+\caption{Median estimator variation and CPU time over eight frozen continuation states, with the time term removed from the sampled return.}
+\label{fig:sampling}
+\end{figure}
+
+The attribution audit in Figure~\ref{fig:attribution} verifies additive feedback to within \(10^{-12}\) on the logged rewards. It does not provide a no-credit control. Figure~\ref{fig:sampling} compares frozen-state continuation estimates. From 2 to 128 draws, median variation fell from \(0.00784\) to \(0.00108\), while median cost rose from \(0.0100\) to \(0.0398\) seconds per state. These state-level CPU measurements isolate the next-branch sampling trade-off. Full PPO and discovery also incur distinct evaluation, collection and update costs.
+
+\subsection{Case study of missing valuation inputs}
+
+\begin{figure}[!tb]
+\centering
+\includegraphics[width=\columnwidth]{figures/valuation_case.pdf}
+\caption{Historical net excess for frozen model choices under three valuation treatments. Holding existing positions when coverage is low changes execution without filling missing features.}
+\label{fig:valuation}
+\end{figure}
+
+Across 38 shared 2026 sessions, valuation-dependent signals had broad outages. On 26 August, only 8 CSI 300 and 13 CSI 500 members had qualifying valuation-linked signals in the affected replay. The original allocator left a slot uninvested if it lacked an eligible score. Two CSI 300 seeds held about 84\% cash the next day and one CSI 500 seed held about 74\%. With model choices fixed, replay using previously observed valuation anchors or preserving holdings when coverage was sparse reduced reported net excess (Figure~\ref{fig:valuation}). Absolute net returns were negative under the three treatments in both pools. This episode shows why the final test must audit coverage, holdings and realized exposure alongside net excess. The anchor-based treatments estimate a sensitivity to missingness.

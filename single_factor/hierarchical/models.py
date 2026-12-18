@@ -148,10 +148,12 @@ class LowerTask:
     pool_weights: tuple[float, ...]
     pool_ic: float
     discoveries: tuple[Node, ...] = ()
+    market: tuple[float, ...] = ()
 
     def __post_init__(self):
         """校验组合成员与权重一一对应，且所有权重及组合 IC 均为有限值。"""
-        if len(self.pool_trees) != len(self.pool_weights) or not all(math.isfinite(value) for value in (*self.pool_weights, self.pool_ic)):
+        if len(self.pool_trees) != len(self.pool_weights) or not all(
+                math.isfinite(value) for value in (*self.pool_weights, self.pool_ic, *self.market)):
             raise ValueError("invalid lower task pool")
 
     @property
@@ -163,7 +165,7 @@ class LowerTask:
 class LowerPolicy(nn.Module):
     # 下层将每次编辑分为选择位置、选择该位置的合法替换两个条件动作。
     def __init__(self, grammar, width=32, noise_steps=4, use_task=False, representation="ast", use_position=False,
-                 edit_backend="ast", learned_stop=False):
+                 edit_backend="ast", learned_stop=False, market_width=0):
         """创建下层编辑策略及独立的价值编码器，校验编码表示与编辑后端的兼容性。
 
         noise_steps 决定去噪时间嵌入范围，可选任务条件和位置条件均以零贡献初始化。
@@ -198,6 +200,10 @@ class LowerPolicy(nn.Module):
             for projection in (self.actor_task, self.critic_task):
                 nn.init.zeros_(projection[-1].weight)
                 nn.init.zeros_(projection[-1].bias)
+        if market_width and not use_task:
+            raise ValueError("market-conditioned editing requires task inputs")
+        self.actor_market = mlp(market_width, width, width) if market_width else None
+        self.critic_market = mlp(market_width, width, width) if market_width else None
         self.use_position = use_position
         if use_position:
             self.position_roles = max(definition.arity for definition in grammar.definitions.values())
@@ -241,8 +247,13 @@ class LowerPolicy(nn.Module):
         pool = sum((weight * encoded[tree] for tree, weight in zip(task.pool_trees, task.pool_weights)),
                    encoded[task.source].new_zeros(self.width))
         background = torch.stack([encoded[tree] for tree in task.discoveries]).mean(0) if task.discoveries else pool.new_zeros(self.width)
-        return projection(torch.cat((encoded[task.source], pool, background,
-                                     pool.new_tensor([task.pool_ic, math.log1p(len(task.discoveries))]))))
+        result = projection(torch.cat((encoded[task.source], pool, background,
+                                       pool.new_tensor([task.pool_ic, math.log1p(len(task.discoveries))]))))
+        market = getattr(task, "market", ())
+        branch = self.actor_market if projection is self.actor_task else self.critic_market
+        if branch is not None and market:
+            result = result + branch(pool.new_tensor(market))
+        return result
 
     def distributions(self, tree, step, task=None):
         # 对全部合法动作构造精确联合分布，训练重放需要相同的动作支持集合。
@@ -412,7 +423,15 @@ class LowerPolicy(nn.Module):
 
     def rows(self, rows):
         """从轨迹行提取状态、动作、合法动作集合和任务，批量返回 PPO 所需的概率、价值及熵。"""
-        return self.evaluate_batch([(r["tree"], r["step"], r["action"], r.get("legal_actions"), r.get("task")) for r in rows])
+        return self.evaluate_batch([(r["tree"], r["step"], r["action"], self._recorded_edits(r), r.get("task"))
+                                    for r in rows])
+
+    def _recorded_edits(self, row):
+        """兼容保存动作对象的旧轨迹，解包新轨迹时保持原采样顺序。"""
+        if "packed_legal_actions" in row:
+            tree = self.edit_kernel.from_node(row["tree"])
+            return tuple(self.edit_kernel.unpack_edits(tree, row["packed_legal_actions"]))
+        return row.get("legal_actions")
 
     def _sampling_distributions(self, tree, step, query, legal_actions=None, *, allow_stop=True):
         """保持采样时的编码批次，构造位置分布及指定位置的条件替换分布。"""
@@ -455,7 +474,7 @@ class LowerPolicy(nn.Module):
         """按录制时的批次布局重建位置及条件替换分布。"""
         tree = self.edit_kernel.from_node(row["tree"])
         actions = tuple(self.edit_kernel.native_edit(tree, edit)
-                        for edit in (row.get("legal_actions") or self.edit_kernel.edits(tree)))
+                        for edit in (self._recorded_edits(row) or self.edit_kernel.edits(tree)))
         query = self.task_embedding(row.get("task"), self.actor_encoder, self.actor_task) if self.use_task else None
         paths, positions, replacements_at, _ = self._sampling_distributions(tree, row["step"], query, actions)
         if row["action"] is None:
@@ -492,7 +511,8 @@ class LowerPolicy(nn.Module):
         return self.value_head(torch.cat((critic, time))).squeeze()
 
     @torch.no_grad()
-    def sample(self, tree, remaining=None, record=True, task=None, *, time_edits=False, allow_stop=True):
+    def sample(self, tree, remaining=None, record=True, task=None, *, time_edits=False, allow_stop=True,
+               pack_actions=False):
         # 从扰动后的表达式开始，按剩余步数逐步生成反向编辑轨迹。
         """执行反向编辑，返回终点和可选轨迹。学习 STOP 时一直编辑到模型选择停止。
 
@@ -532,8 +552,11 @@ class LowerPolicy(nn.Module):
                 # 保存旧策略概率、价值和动作前状态，PPO 更新时按原条件重放。
                 value = self._sampling_value(tree, step, critic_bias)
                 row = {"tree": tree, "step": step, "action": action,
-                       "logp": float(logp), "value": float(value),
-                       "legal_actions": ordered}
+                       "logp": float(logp), "value": float(value)}
+                if pack_actions and self.edit_backend == "rpn":
+                    row["packed_legal_actions"] = self.edit_kernel.pack_edits(ordered)
+                else:
+                    row["legal_actions"] = ordered
                 if self.edit_backend == "rpn" and action is not None:
                     row["token_edit"] = {"start": action.start, "stop": action.stop,
                                          "replacement_tokens": action.replacement.tokens}
@@ -583,6 +606,7 @@ class Observation:
     remaining_fraction: float = 1.0
     new_statistics: tuple[float, ...] = (0., 0., 0., 0., 0., 0., 1.)
     archive_trees: tuple[Node, ...] = ()
+    market: tuple[float, ...] = ()
 
 
 class UpperTower(nn.Module):

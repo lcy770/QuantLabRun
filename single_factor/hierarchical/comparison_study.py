@@ -56,9 +56,9 @@ def experiment_nodes():
     return nodes
 
 
-def resolve_nodes(names=None, groups=None):
+def resolve_nodes(names=None, groups=None, definitions=None):
     """按依赖拓扑排序，选择部分组时自动补齐必要训练来源。"""
-    definitions = experiment_nodes()
+    definitions = experiment_nodes() if definitions is None else definitions
     requested = names or [name for name, node in definitions.items() if node["group"] in (groups or
                         ["generation", "selection", "pairing", "reward", "continuation", "weighting"])]
     if not set(requested) <= definitions.keys():

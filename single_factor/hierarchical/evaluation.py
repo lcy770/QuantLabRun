@@ -42,6 +42,10 @@ class Slice:
     panel: PanelData
     horizon: int
     target_values: np.ndarray | None = None
+    membership: np.ndarray | None = None
+    market_before: tuple[float, ...] = ()
+    market_end: tuple[float, ...] = ()
+    benchmark_values: np.ndarray | None = None
 
     def __post_init__(self):
         """建立固定评分网格的收益目标、有效掩码、截面权重及标签成熟日期。
@@ -52,6 +56,10 @@ class Slice:
                        else np.array(self.target_values, dtype=np.float64, copy=True))
         if self.target.shape != (self.panel.n_days, self.panel.n_stocks):
             raise ValueError("target sidecar does not match scoring grid")
+        if self.membership is not None:
+            if self.membership.shape != self.target.shape or self.membership.dtype != np.dtype(bool):
+                raise ValueError("membership sidecar does not match scoring grid")
+            self.target[~self.membership] = np.nan
         self.mask = np.isfinite(self.target)
         self.y, _, self.active = normalize(self.target, self.mask)
         self.count = np.maximum(self.mask.sum(1), 1)
@@ -85,7 +93,18 @@ def load_slice(spec, horizon, lookback, future):
         if metadata["label_horizon"] != horizon:
             raise ValueError("target sidecar horizon differs from requested horizon")
         target = np.load(cache / metadata["label_file"], mmap_mode="r")[first + lookback:last + lookback + 1]
-    return Slice(sub, horizon, target)
+    selection = slice(first + lookback, last + lookback + 1)
+    membership = None
+    if metadata.get("membership_file"):
+        membership = np.load(cache / metadata["membership_file"], mmap_mode="r")[selection]
+    before = end = ()
+    if metadata.get("market_file"):
+        context = np.load(cache / metadata["market_file"], mmap_mode="r")
+        before = tuple(map(float, context[selection.start - 1]))
+        end = tuple(map(float, context[selection.stop - 1]))
+    benchmark = (np.load(cache / metadata["benchmark_file"], mmap_mode="r")[first:last + lookback + future + 1]
+                 if metadata.get("benchmark_file") else None)
+    return Slice(sub, horizon, target, membership, before, end, benchmark)
 
 
 def load_task(task, horizon, lookback, future, with_future=False):

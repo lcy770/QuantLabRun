@@ -1,10 +1,11 @@
 """带类型约束的可逆后缀表达式编辑，采用原生词元掩码与区间替换。"""
 # 原生 RPN 编辑内核，使用栈扫描定位完整子表达式并直接替换词元区间。
+from array import array
 from collections import OrderedDict
 from bisect import bisect_right
 from dataclasses import dataclass
 from functools import lru_cache, cached_property
-from itertools import accumulate
+from itertools import accumulate, groupby
 from typing import NamedTuple
 
 from .ast import Edit, Node, fold_constant
@@ -92,6 +93,7 @@ class RPNKernel:
                            (*grammar.fields, *(f"constant:{float(c)}" for c in grammar.constants)))
         self.atom_tokens = {program.tokens for program in self.atoms}
         self._cache = OrderedDict()
+        self._action_token_type = "B" if max(len(self.vocabulary) - 1, grammar.max_nodes) <= 255 else "I"
 
     def program(self, tokens):
         """将词元序列封装为携带当前词表身份的不可变 RPNProgram，语义校验由后续接口负责。"""
@@ -386,6 +388,30 @@ class RPNKernel:
         while len(self._cache) > 1 and (len(self._cache) > 128 or sum(map(len, self._cache.values())) > 80000):
             self._cache.popitem(last=False)
         return result
+
+    def pack_edits(self, actions):
+        """按位置保存有序替换词元，每条替换用长度前缀分隔。"""
+        packed = []
+        for path, group in groupby(actions, key=lambda action: action.path):
+            tokens = array(self._action_token_type)
+            for action in group:
+                replacement = action.replacement.tokens
+                tokens.append(len(replacement))
+                tokens.extend(replacement)
+            packed.append((path, tokens))
+        return tuple(packed)
+
+    def unpack_edits(self, program, packed):
+        """只为当前重放小批恢复动作对象，区间由原公式及位置确定。"""
+        spans, positions = self.analyze(program)
+        for path, tokens in packed:
+            span = spans[positions[path]]
+            offset = 0
+            while offset < len(tokens):
+                end = offset + 1 + tokens[offset]
+                replacement = self.program(tokens[offset + 1:end])
+                yield TokenEdit(path, span.start, span.stop, replacement)
+                offset = end
 
     def apply(self, program, action):
         # 核验动作区间和词表后，直接拼接词元元组执行替换。

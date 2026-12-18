@@ -1,6 +1,7 @@
 """实验节点训练、同池评价、旧双 PPO 对照与可恢复执行。"""
 from __future__ import annotations
 
+from collections import OrderedDict
 import copy
 from dataclasses import replace
 import hashlib
@@ -17,7 +18,7 @@ from .ast import Grammar, Node
 from .comparison_generators import AutoregressivePPO, DiffusionBackend, RandomEditor, create_generator
 from .comparison_metrics import locked_ridge_weights, prediction_for, top50_metrics, prediction_rank_ic
 from .comparison_selectors import create_selector
-from .io import append_json, check_budget, digest, run_lock, save_json, save_torch
+from .io import append_json, check_budget, digest, event, run_lock, save_json, save_torch
 from .models import model_metadata
 from .selection_evaluation import SelectionEvaluator, load_selection_task
 from .selection_search import CandidatePool, StartBank, build_candidate_pool, select_members
@@ -73,12 +74,24 @@ class Study:
         self.output.mkdir(parents=True, exist_ok=True)
         self.definitions = self.protocol["nodes"]
         self.grammar = Grammar(**current["grammar"])
-        self.initial = [self.grammar.validate(Node.from_dict(json.loads(line)["ast"])) for line in
-                        Path(current["initial_library"]).read_text(encoding="utf-8").splitlines() if line.strip()]
+        library = Path(current["initial_library"])
+        records = [json.loads(line) for line in library.read_text(encoding="utf-8").splitlines() if line.strip()]
+        self.initial = [self.grammar.validate(Node.from_dict(record["ast"])) for record in records]
+        if size := current["lower"].get("full_bank_size"):
+            if len(records) != size or len({tree.id for tree in self.initial}) != size or not all(
+                    record.get("validated") for record in records):
+                raise ValueError("full-bank size, canonical identity, or library validity failed")
+            library_meta = json.loads((library.parent / "library_manifest.json").read_text(encoding="utf-8"))
+            if library_meta.get("grammar") != current["grammar"] or not library_meta.get("complete"):
+                raise ValueError("the fixed bank requires a complete library with matching grammar")
+            cutoff = np.datetime64(library_meta["latest_screening_label"])
+            if current.get("library_screening_mode") != "overlapping_development" and any(
+                    cutoff >= np.datetime64(task["search"]["start"]) for task in current["tasks"]):
+                raise ValueError("initial library screening labels overlap generation dates")
         self.training_tasks = [task for task in current["tasks"] if task["role"] == "train"]
         self.comparison_split = ("training" if self.protocol["dates"].get("comparison_uses_training_data")
                                  else "development")
-        self.evaluators = {}
+        self.evaluators = OrderedDict()
 
     def evaluation_tasks(self, split):
         """按显式报告用途选择同一训练任务或历史开发、测试任务。"""
@@ -94,11 +107,17 @@ class Study:
         """按数据角色延迟加载，独立验收数据仅由显式验收调用打开。"""
         reward = reward or self.config["reward"]
         key = (task["name"], digest(reward), future, scope)
-        if key not in self.evaluators:
-            panels = load_selection_task(task, self.config, with_feedback=task["role"] != "test", with_future=future)
-            config = {**self.config, "reward": reward}
-            self.evaluators[key] = SelectionEvaluator(self.grammar, panels, config)
-        return self.evaluators[key]
+        if key in self.evaluators:
+            self.evaluators.move_to_end(key)
+            return self.evaluators[key]
+        # 每个任务持有整个截面的信号缓存，避免随滚动任务数累积。
+        if len(self.evaluators) >= 2:
+            self.evaluators.popitem(last=False)
+        panels = load_selection_task(task, self.config, with_feedback=task["role"] != "test", with_future=future)
+        config = {**self.config, "reward": reward}
+        evaluator = SelectionEvaluator(self.grammar, panels, config)
+        self.evaluators[key] = evaluator
+        return evaluator
 
     def node_path(self, name, seed):
         """返回固定的配对种子与实验节点路径。"""
@@ -298,6 +317,7 @@ class NodeRunner:
         self.method = self.spec.get("selector", "forward_exchange")
         self.selector = create_selector(self.method, study.grammar, self.config)
         self.banks, self.pools = {}, {}
+        self.initial_candidates = {}
         dependencies = {}
         for key in ("generator_source", "selector_source"):
             if key in self.spec:
@@ -361,6 +381,12 @@ class NodeRunner:
                                                "model_metadata": self.model_metadata,
                                                "latest_metrics": self.state["history"][-1] if self.state["history"] else None})
         save_json(self.root / "training_history.json", self.state["history"])
+        if self.spec.get("lazy_pool"):
+            latest = self.state["history"][-1] if self.state["history"] else {}
+            event("market_dual_checkpoint", phase=self.state["phase"], task=latest.get("task"),
+                  lower_batches=self.state["generator_version"], upper_batches=self.state["selector_version"],
+                  joint_batches=self.state["continuation_iteration"], costs=self.state["costs"],
+                  optimizer_steps=latest.get("optimizer_steps"))
 
     def evaluator(self, task):
         """训练采用本节点消融权重，F/G 准入门槛始终相同。"""
@@ -404,7 +430,21 @@ class NodeRunner:
     def freeze_pool(self, task, tag):
         """生成器当前版本生成候选，缓存 A 段特征以复用同池学习与消融。"""
         started = perf_counter()
-        pool, _, report = self.generate(task, self.config["upper"]["pool_attempts"], tag)
+        background = ()
+        if self.spec.get("lazy_pool"):
+            if task["name"] not in self.initial_candidates:
+                evaluator = self.evaluator(task)
+                initial = CandidatePool(self.config["search"]["candidate_capacity"])
+                rng = random.Random(seed_number(self.seed, task["name"], "upper_initial_candidates"))
+                count = self.config["upper"]["seed_screen_limit"]
+                for index, tree in enumerate(rng.sample(self.study.initial, min(count, len(self.study.initial)))):
+                    candidate, eligible = evaluator.assess(tree, f"bank_{task['name']}_{index}")
+                    initial.add({"candidate": candidate, "eligible": eligible})
+                    if len(initial.candidates) >= self.config["upper"]["seed_target"]:
+                        break
+                self.initial_candidates[task["name"]] = tuple(initial.candidates)
+            background = self.initial_candidates[task["name"]]
+        pool, _, report = self.generate(task, self.config["upper"]["pool_attempts"], tag, background=background)
         self.pools[task["name"]] = {"candidates": pool.candidates, "report": report,
             "generator_version": self.state["generator_version"],
             "observation": self.evaluator(task).observation(pool.candidates, self.config["upper"]["max_members"])}
@@ -412,6 +452,9 @@ class NodeRunner:
 
     def upper_step(self, task, tag):
         """同一冻结池采集完整组合回报，然后更新实际 PPO、LinUCB 或 Double DQN。"""
+        if self.spec.get("lazy_pool") and (task["name"] not in self.pools
+                or self.pools[task["name"]]["generator_version"] != self.state["generator_version"]):
+            self.freeze_pool(task, f"frozen_{tag}_{task['name']}")
         frozen = self.pools[task["name"]]
         rollouts = []
         scores = []
@@ -422,9 +465,15 @@ class NodeRunner:
             rollouts.append(rows)
             scores.append(score)
         metrics = self.selector.learn(rollouts, random.Random(seed_number(self.seed, tag, "update")))
+        portfolio = [score for score in scores if "portfolio_reward" in score]
         self.state["selector_version"] += 1
         self.state["history"].append({"stage": "upper", "tag": tag, "task": task["name"],
             "pool_id": frozen["observation"].pool_id, "generator_version": frozen["generator_version"],
+            **({"candidate_count": len(frozen["candidates"])} if self.spec.get("lazy_pool") else {}),
+            **({"market_fixed_count": frozen["observation"].maximum} if frozen["observation"].fixed_count else {}),
+            **({field: float(np.mean([score[field] for score in portfolio])) for field in (
+                "portfolio_reward", "portfolio_net_return", "portfolio_stress_return", "portfolio_signal_rebalances")}
+               if portfolio else {}),
             "mean_return": float(np.mean([rows[0]["return"] for rows in rollouts])),
             "mean_ic": float(np.mean([score["ic"] for score in scores])),
             "mean_members": float(np.mean([len(score["members"]) for score in scores])), **metrics})
@@ -433,6 +482,12 @@ class NodeRunner:
 
     def task_for(self, phase, iteration):
         """以独立阶段种子固定任务顺序，防止动作长度改变配对任务抽样。"""
+        if self.spec.get("lazy_pool"):
+            count = len(self.study.training_tasks)
+            cycle, offset = divmod(iteration, count)
+            tasks = self.study.training_tasks.copy()
+            random.Random(seed_number(self.seed, phase, cycle)).shuffle(tasks)
+            return tasks[offset]
         return self.study.training_tasks[seed_number(self.seed, phase, iteration) % len(self.study.training_tasks)]
 
     def run(self):
@@ -467,7 +522,7 @@ class NodeRunner:
             self.state["phase"] = "freeze"
             self.commit()
         if self.state["phase"] == "freeze":
-            if not self.spec.get("syntax"):
+            if not self.spec.get("syntax") and not self.spec.get("lazy_pool"):
                 for task in self.study.training_tasks:
                     if (task["name"] not in self.pools
                             or self.pools[task["name"]].get("generator_version") != self.state["generator_version"]):

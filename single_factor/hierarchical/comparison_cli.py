@@ -54,7 +54,7 @@ def run_study(protocol, output, seeds, nodes=None, groups=None, *, train_only=Fa
     if len(set(seeds)) != len(seeds) or any(seed < 0 for seed in seeds):
         raise ValueError("distinct nonnegative paired seeds are required")
     study = Study(protocol, output)
-    ordered, requested = resolve_nodes(nodes, groups)
+    ordered, requested = resolve_nodes(nodes, groups, study.definitions)
     with run_lock(study.output):
         manifest_path = study.output / "manifest.json"
         if manifest_path.exists():
@@ -70,6 +70,10 @@ def run_study(protocol, output, seeds, nodes=None, groups=None, *, train_only=Fa
         manifest["width"] = study.config["width"]
         manifest["rpn_width"] = study.config.get("autoregressive", {}).get("width", 128)
         manifest["evaluation_deferred"] = train_only
+        if study.config.get("market_width"):
+            manifest["library_screening_mode"] = study.config.get("library_screening_mode", "chronological")
+            manifest["market_width"] = study.config["market_width"]
+            manifest["initial_library_size"] = len(study.initial)
         save_json(manifest_path, manifest)
         copy_source_snapshot(study.output)
         for seed in seeds:
@@ -174,6 +178,7 @@ def transfer_data(cache, archive, unpack=False):
     names = ["manifest.json", "codes.json", "dates.npy", *(f"{field}.npy" for field in manifest["fields"])]
     if manifest.get("label_file"):
         names.append(manifest["label_file"])
+    names.extend(manifest[k] for k in ("market_file", "membership_file") if manifest.get(k))
     if (cache / "source_hashes.json").exists():
         names.append("source_hashes.json")
     if any(not (cache / name).resolve().is_relative_to(cache) for name in names):
@@ -246,6 +251,8 @@ def main():
     extend.add_argument("--node", required=True)
     extend.add_argument("--seed", type=int, default=0)
     extend.add_argument("--hours", type=float, required=True, help="从已有进度再追加的训练小时数")
+    extend.add_argument("--continuation-samples", type=int, help="每状态抽取的续采样后继数，0 表示全枚举")
+    extend.add_argument("--torch-threads", type=int, help="PyTorch CPU 计算线程数")
     extend.add_argument("--train-only", action="store_true")
     for command in ("pack-data", "unpack-data"):
         sub = commands.add_parser(command)
@@ -297,7 +304,8 @@ def main():
     elif args.command == "extend":
         from .comparison_resume import extend_study
         result = extend_study(args.protocol, args.source, args.output, args.node, args.seed, args.hours,
-                              train_only=args.train_only)
+                              train_only=args.train_only, continuation_samples=args.continuation_samples,
+                              torch_threads=args.torch_threads)
     elif args.command == "freeze":
         result = freeze_selection(args.protocol, args.output, args.nodes, args.seeds, args.selection)
     elif args.command == "evaluate":

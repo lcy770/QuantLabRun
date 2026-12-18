@@ -1,0 +1,14 @@
+\section{Problem Definition}
+\label{sec:problem}
+
+\paragraph{Executable factors and observable information.}
+Let \(M_t\) be the eligible stock universe on trading session \(t\), using dated membership in index-specific studies. A program \(f\) in a typed language \(\mathcal{F}\) satisfies arity, size, depth, and lookback bounds. It maps information available at \(t\) to \(x^f_{t,i}=f(X_{\leq t})_i\) for each \(i\in M_t\). The target \(y_{t,i}\) is a forward return under a specified \(h\)-session convention and enters evaluation after its maturity session \(e(t)\).
+
+\paragraph{Chronological tasks.}
+The ordered signal windows \(F,G,A,R\) fix orientation, score and admit candidates, compute selector observations, and evaluate the selected set for training, respectively. For consecutive windows \(W,W'\), the latest \(e(t)\) for \(t\in W\) strictly precedes the first signal in \(W'\). Rolling tasks can reuse dates. An independent test begins after the last label used in fitting, seed screening, or model selection has matured. Frozen policies construct the evaluation cohort and subset using the permitted data. Later windows use the same formulas, signs, and weights.
+
+\paragraph{Orientation and admission statistics.}
+Daily information coefficient (IC) is Pearson correlation on eligible stocks with both finite signals and returns. RankIC uses their within-day ranks. Window scores average the defined daily values. ICIR divides mean daily IC by its population standard deviation when positive. Coverage measures the fraction of eligible labeled observations with a finite signal. Set \(d_f=+1\) for nonnegative mean IC on \(F\) and \(d_f=-1\) for negative mean IC. An undefined mean precludes admission. The vector \(m_W(f)\) contains IC, RankIC, ICIR, and coverage, with the first three measured in the fixed direction \(d_f\). Daily standardization \(z_{t,i}(f)\) uses the available signals before checking label availability.
+
+\paragraph{Budgeted discovery and subset choice.}
+Under an elapsed-time budget \(B\), admission requires evaluation by the deadline and finite \(G\)-window metrics with \(m_{G,j}(f)\geq\tau_j\) for each fixed threshold \(\tau_j\), \(j=1,\ldots,4\). The reference protocol removes repeated canonical expressions and exact duplicates of oriented standardized \(G\) signals. The discovery cohort \(C_{\mathrm{adm}}\) counts distinct admissions even if they are later displaced from the bounded pool \(C\). The training pool may include previously admitted background candidates. The selector returns \(S\subseteq C\) with adaptive cardinality. For nonempty \(S\), the reference utility scores the equal-weight mean of \(d_f z_{t,i}(f)\) over its members, with missing components set to zero. Later evaluation measures persistent qualification on \(C_{\mathrm{adm}}\) and predictive and net trading performance on the locked \(S\).

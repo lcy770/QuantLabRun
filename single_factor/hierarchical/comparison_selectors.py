@@ -19,7 +19,8 @@ def available_actions(observation):
     count = len(observation.trees)
     if len(observation.selected) >= observation.maximum:
         return [count]
-    return [i for i in range(count) if i not in observation.selected] + [count]
+    members = [i for i in range(count) if i not in observation.selected]
+    return members if observation.fixed_count and members else [*members, count]
 
 
 def bandit_features(observation):
@@ -185,9 +186,9 @@ class DoubleDQNSelector:
 class PPOSelector:
     """为实验驱动包装现有集合 PPO，保持相同概率重放核验。"""
 
-    def __init__(self, grammar, width, settings, device="cpu"):
+    def __init__(self, grammar, width, settings, device="cpu", market_width=0):
         """创建实际策略与优化器。"""
-        self.policy = SelectorPolicy(grammar, width).to(device)
+        self.policy = SelectorPolicy(grammar, width, market_width).to(device)
         self.settings = settings
         self.optimizer = torch.optim.Adam(self.policy.parameters(), lr=settings["learning_rate"])
 
@@ -214,7 +215,7 @@ def create_selector(method, grammar, config):
     """按实验名称创建实际学习器，常规筛选由公共选择函数执行。"""
     settings = config["upper"]
     if method == "upper_ppo":
-        return PPOSelector(grammar, config["width"], settings, config["device"])
+        return PPOSelector(grammar, config["width"], settings, config["device"], config.get("market_width", 0))
     if method == "linucb":
         return LinUCBSelector(**settings.get("linucb", {}))
     if method == "double_dqn":

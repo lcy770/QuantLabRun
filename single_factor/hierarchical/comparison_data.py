@@ -30,7 +30,7 @@ def latest_completed_session(now=None):
 
 
 def design_tasks(cache, *, start=None, development_cutoff=None,
-                 test_cutoff=None, horizon=20, block=20, stride=10):
+                 test_cutoff=None, horizon=20, block=20, stride=10, sessions=None):
     """默认用全部成熟历史任务训练并比较，显式开发截止日沿用历史保留划分。"""
     if min(horizon, block, stride) < 1:
         raise ValueError("positive horizon, block and stride are required")
@@ -45,8 +45,13 @@ def design_tasks(cache, *, start=None, development_cutoff=None,
     test_cutoff = test_cutoff or manifest.get("date_end") or latest_completed_session()
     if pd.Timestamp(start) > pd.Timestamp(test_cutoff):
         raise ValueError("training start exceeds available data cutoff")
-    calendar = calendars.get_calendar("XSHG", start=f"{pd.Timestamp(start).year}-01-01", end=test_cutoff)
-    dates = calendar.sessions.tz_localize(None).values.astype("datetime64[D]")
+    if sessions is None:
+        calendar = calendars.get_calendar("XSHG", start=f"{pd.Timestamp(start).year}-01-01", end=test_cutoff)
+        dates = calendar.sessions.tz_localize(None).values.astype("datetime64[D]")
+    else:
+        dates = np.asarray(sessions, dtype="datetime64[D]")
+        if len(dates) < 2 or np.isnat(dates).any() or (np.diff(dates).astype(int) <= 0).any():
+            raise ValueError("supplied exchange sessions must be strictly increasing")
     start_index = int(np.searchsorted(dates, np.datetime64(start)))
     test_end = int(np.searchsorted(dates, np.datetime64(test_cutoff), side="right")) - 1
 

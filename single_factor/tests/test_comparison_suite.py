@@ -475,7 +475,8 @@ def test_lower_D_uses_explicit_stage_weight(protocol, monkeypatch, contribution)
 
 @pytest.mark.parametrize("device", ["cpu", pytest.param("cuda", marks=pytest.mark.skipif(
     not torch.cuda.is_available(), reason="需要CUDA设备"))])
-def test_lower_continuations_and_joint_D_reach_ppo(protocol, tmp_path, monkeypatch, device):
+@pytest.mark.parametrize("continuation_samples", [0, 8])
+def test_lower_continuations_and_joint_D_reach_ppo(protocol, tmp_path, monkeypatch, device, continuation_samples):
     """通过真实训练入口核对后续期望、PPO 目标及辅助分支隔离。"""
     from torch.distributions import Categorical
     from single_factor.hierarchical.models import LowerPolicy
@@ -487,6 +488,7 @@ def test_lower_continuations_and_joint_D_reach_ppo(protocol, tmp_path, monkeypat
     config["reward"]["eta"] = 1.0
     config["lower"]["learned_stop"] = True
     config["lower"]["quality_delta_reward"] = True
+    config["lower"]["continuation_samples"] = continuation_samples
     config["upper"]["max_members"] = None
     save_json(config_path, config)
     definition = json.loads(protocol.read_text())
@@ -521,8 +523,13 @@ def test_lower_continuations_and_joint_D_reach_ppo(protocol, tmp_path, monkeypat
     for node, history in (("g_diffusion", independent), ("c_alternating", joint)):
         metrics, = [row for row in history if row["stage"] == "lower"]
         counts = metrics["edit_continuations"]
-        assert counts["states"] > 0
-        assert counts["legal_transitions"] > counts["policy_states"] > 0
+        assert counts["states"] >= counts["policy_states"] > 0
+        if continuation_samples:
+            assert counts["samples_per_state"] == continuation_samples
+            assert counts["sampled_transitions"] == counts["policy_states"] * continuation_samples
+            assert 0 < counts["critic_successors"] <= counts["sampled_transitions"]
+        else:
+            assert counts["legal_transitions"] > counts["policy_states"]
         assert counts["terminal_evaluations"] == counts["policy_states"]
         assert metrics["generation"]["attempts"] == len(metrics["feedback"]) == config["lower"]["batch_formulas"]
         assert metrics["optimizer_steps"] > 0

@@ -11,7 +11,7 @@ import torch
 
 from .evaluation import load_slice, normalize
 from .io import digest
-from .._vendor.alphagen.utils.correlation import batch_spearmanr
+from .._vendor.alphagen.utils.correlation import _batch_pearsonr_given_mask, _rank_data, batch_spearmanr
 
 
 def daily_correlation(first, second, mask=None):
@@ -124,6 +124,68 @@ class Candidate:
     proposal_id: str
 
 
+class ContinuationQuality:
+    """只计算续采样需要的 F 段方向与 G 段质量，复用同掩码的标签排名。"""
+
+    def __init__(self, grammar, panels, config):
+        self.grammar = grammar
+        self.panels = panels
+        self.thresholds = config["reward"]["thresholds"]
+        self.target_ranks = OrderedDict()
+        self.calls = 0
+
+    def quality(self, tree):
+        fit, search = self.panels["fit"], self.panels["search"]
+        try:
+            self.grammar.validate(tree)
+            expression = self.grammar.compile(tree)
+            self.calls += 1
+            raw_fit = expression.evaluate(fit.panel).detach().cpu().numpy().astype(np.float64)
+            if raw_fit.shape != fit.target.shape:
+                return -1.0
+            fit_ic = daily_correlation(raw_fit, fit.target)
+            fit_finite = np.isfinite(fit_ic)
+            if not fit_finite.any():
+                return -1.0
+            direction = 1 if fit_ic[fit_finite].mean() >= 0 else -1
+
+            self.calls += 1
+            raw = expression.evaluate(search.panel).detach().cpu().numpy().astype(np.float64)
+            if raw.shape != search.target.shape:
+                return -1.0
+            if search.membership is not None:
+                raw[~search.membership] = np.nan
+            if np.isinf(raw).any():
+                return -1.0
+            daily = daily_correlation(raw, search.target)
+            finite = np.isfinite(daily)
+            if not finite.any():
+                return -1.0
+            ic, deviation = float(daily[finite].mean()), float(daily[finite].std(ddof=0))
+            if deviation <= 0:
+                return -1.0
+
+            valid = np.isfinite(raw) & search.mask
+            mask = torch.from_numpy(~valid)
+            ranks = _rank_data(torch.from_numpy(np.where(valid, raw, np.nan)), mask)
+            key = np.packbits(valid).tobytes()
+            if key not in self.target_ranks:
+                target = torch.from_numpy(np.where(valid, search.target, np.nan))
+                self.target_ranks[key] = _rank_data(target, mask)
+                if len(self.target_ranks) > 8:
+                    self.target_ranks.popitem(last=False)
+            else:
+                self.target_ranks.move_to_end(key)
+            daily_rank_ic = _batch_pearsonr_given_mask(ranks, self.target_ranks[key], (~mask).sum(dim=1), mask).numpy()
+            daily_rank_ic[~finite] = np.nan
+            rank_ic = float(np.nanmean(daily_rank_ic)) if np.isfinite(daily_rank_ic).any() else float("nan")
+            return quality_score({"ic": direction * ic, "rank_ic": direction * rank_ic,
+                                  "icir": direction * (ic / deviation),
+                                  "coverage": float(valid.sum() / max(search.mask.sum(), 1))}, self.thresholds)
+        except (ValueError, RuntimeError, FloatingPointError, IndexError, KeyError):
+            return -1.0
+
+
 class SelectionEvaluator:
     """缓存原始单因子评价，向策略仅提供指定的历史可见特征。"""
 
@@ -131,11 +193,18 @@ class SelectionEvaluator:
         """绑定任务数据、门槛、奖励权重与有界信号缓存。"""
         self.grammar, self.panels, self.config = grammar, panels, config
         self.thresholds = tuple(config["reward"]["thresholds"])
+        width = config.get("market_width", 0)
+        self.lower_market = panels["search"].market_before if width else ()
+        self.upper_market = panels["validation"].market_end if width else ()
+        if width and any(len(v) != width or not np.isfinite(v).all()
+                         for v in (self.lower_market, self.upper_market)):
+            raise ValueError("market context is missing, non-finite, or has the wrong width")
         self.cache = OrderedDict()
         self.metrics = {}
         self.directions = {}
         self.errors = {}
         self.assessments = {}
+        self.portfolio_cache = OrderedDict()
         self.calls = 0
         self.combination_seconds = 0.0
 
@@ -152,6 +221,8 @@ class SelectionEvaluator:
             raw = self.grammar.compile(tree).evaluate(panel.panel).detach().cpu().numpy().astype(np.float64)
             if raw.shape != panel.target.shape:
                 raise ValueError("formula output differs from the scoring grid")
+            if panel.membership is not None:
+                raw[~panel.membership] = np.nan
             valid = np.isfinite(raw) & panel.mask
             daily = daily_correlation(raw, panel.target)
             finite = np.isfinite(daily)
@@ -241,11 +312,73 @@ class SelectionEvaluator:
             directions = np.array([candidate.direction for candidate in candidates])
             correlations = correlations / np.maximum(valid_days, 1) * np.outer(directions, directions)
         np.fill_diagonal(correlations, 1.0)
-        identity = digest([(candidate.tree.id, candidate.direction, candidate.proposal_id) for candidate in candidates])
-        independent_stop = maximum is None
-        maximum = max(1, len(candidates)) if independent_stop else maximum
+        members = [(candidate.tree.id, candidate.direction, candidate.proposal_id) for candidate in candidates]
+        identity = digest([members, self.upper_market] if self.upper_market else members)
+        counts = self.config["upper"].get("dynamic_fixed_counts")
+        independent_stop = maximum is None and not counts
+        if counts:
+            offset = 0 if self.upper_market[-2] > self.upper_market[-1] else 3
+            trend, volatility, drawdown = self.upper_market[offset:offset + 3]
+            regime = 2 if volatility >= np.log1p(.30 / .20) or drawdown <= -.50 else int(
+                volatility >= np.log1p(.20 / .20) or trend < 0.)
+            maximum = min(counts[regime], max(1, len(candidates)))
+        elif independent_stop:
+            maximum = max(1, len(candidates))
         return SelectionObservation(tuple(c.tree for c in candidates), tuple(features),
-                                    tuple(map(tuple, correlations)), (), maximum, identity, independent_stop)
+                                    tuple(map(tuple, correlations)), (), maximum, identity, independent_stop,
+                                    self.upper_market, bool(counts))
+
+    def trade_feedback(self, members, coefficients, segment):
+        """Score only decision-time signals and execute at the next opening quote."""
+        from types import SimpleNamespace
+        from .comparison_metrics import portfolio_curve
+        from ..data import PanelData
+
+        key = (segment, tuple((member.tree.id, member.direction, float(weight))
+                              for member, weight in zip(members, coefficients, strict=True)))
+        if key in self.portfolio_cache:
+            self.portfolio_cache.move_to_end(key)
+            return self.portfolio_cache[key]
+        scoring = self.panels[segment]
+        panel = scoring.panel
+        base = panel.max_backtrack_days
+        finish = base + panel.n_days + scoring.horizon
+        benchmark = scoring.benchmark_values
+        if benchmark is None or not np.isfinite(benchmark[base:finish]).all() or (benchmark[base:finish] <= 0.).any():
+            raise ValueError("The portfolio reward requires an aligned official total-return benchmark")
+        names = ("open", "close", "volume", "Ifsuspend", "if_up", "if_down")
+        execution = SimpleNamespace(panel=PanelData({name: panel._arrays[name][base:finish] for name in names},
+                                                    panel.dates[base:finish], panel.stock_ids))
+        combined = np.zeros_like(scoring.target)
+        available = np.zeros(scoring.target.shape, dtype=bool)
+        for member, weight in zip(members, coefficients, strict=True):
+            raw, standardized, _, _ = self.segment(member.tree, segment)
+            combined += weight * member.direction * standardized
+            available |= np.isfinite(raw) & (weight != 0.)
+        signal = np.full((finish - base, panel.n_stocks), np.nan)
+        enough = available.sum(1) >= 50
+        signal[:panel.n_days] = np.where(available & enough[:, None], combined, np.nan)
+        settings = dict(top_k=50, rebalance_days=self.config["reward"]["trading_rebalance_days"],
+                        initial_cash=1_000_000., fee_rate=.0015, slippage=.0005, minimum_fee=5.)
+        stressed = {**settings, **{field: 2 * settings[field] for field in ("fee_rate", "slippage", "minimum_fee")}}
+        normal, stress = (portfolio_curve(execution, signal, config) for config in (settings, stressed))
+        index = benchmark[base:finish] / benchmark[base]
+        index_dd = float(np.min(index / np.maximum.accumulate(index) - 1.))
+        possible = int(enough[::settings["rebalance_days"]].sum())
+        # Data scarcity cannot generate a positive reward merely by leaving the account in cash.
+        excess = min(np.log1p(normal["net_return"]), np.log1p(stress["net_return"])) - np.log(index[-1])
+        excess_dd = max(0., index_dd - min(normal["maximum_drawdown"], stress["maximum_drawdown"]))
+        scheduled = len(enough[::settings["rebalance_days"]])
+        value = 20. * (excess - .30 * excess_dd)
+        if possible < scheduled:
+            value = min(0., value)
+        result = dict(portfolio_reward=float(value), portfolio_net_return=normal["net_return"],
+                      portfolio_stress_return=stress["net_return"], portfolio_drawdown=normal["maximum_drawdown"],
+                      portfolio_benchmark_return=float(index[-1] - 1.), portfolio_signal_rebalances=possible)
+        self.portfolio_cache[key] = result
+        if len(self.portfolio_cache) > 128:
+            self.portfolio_cache.popitem(last=False)
+        return result
 
     def utility(self, candidates, indices, segment="feedback", weights=None):
         """以同一有向等权组合计算三项上层奖励，空组合奖励为零。"""
@@ -273,16 +406,18 @@ class SelectionEvaluator:
             deficiency_segment = segment
         metrics = [self.directed_metrics(c.tree, deficiency_segment, c.direction) for c in members]
         deficiency = float(np.mean([member_deficiency(m, self.thresholds) for m in metrics]))
-        weights = self.config["reward"]
-        prediction_score = weights["alpha"] * mean
-        stability_penalty = weights["beta"] * stability
-        quality_penalty = weights["gamma"] * deficiency
+        reward = self.config["reward"]
+        prediction_score = reward["alpha"] * mean
+        stability_penalty = reward["beta"] * stability
+        quality_penalty = reward["gamma"] * deficiency
+        portfolio = self.trade_feedback(members, weights, segment) if segment == "feedback" and reward.get("portfolio_weight") else {}
+        trading_bonus = reward.get("portfolio_weight", 0.) * portfolio.get("portfolio_reward", 0.)
         self.combination_seconds += perf_counter() - started
-        return {"utility": prediction_score - stability_penalty - quality_penalty,
+        return {"utility": prediction_score - stability_penalty - quality_penalty + trading_bonus,
                 "ic": mean, "block_std": stability, "deficiency": deficiency,
                 "prediction_score": prediction_score, "stability_penalty": stability_penalty,
                 "quality_penalty": quality_penalty, "invalid_day_fraction": float(invalid.mean()),
-                "daily_ic": daily.tolist(), "members": metrics}
+                "daily_ic": daily.tolist(), "members": metrics, **portfolio}
 
     def contributions(self, candidates, indices, segment="feedback", *, proposal_ids=None):
         """固定已选成员并逐个移除，重新等权，返回 D 与两侧效用证据。"""

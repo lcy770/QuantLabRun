@@ -126,6 +126,31 @@ def tiny_grammar():
                    constants=[1., 2.], max_nodes=9)
 
 
+def test_packed_rpn_rollouts_replay_the_original_legal_actions(monkeypatch):
+    grammar = tiny_grammar()
+    model = LowerPolicy(grammar, 32, 2, use_task=True, representation="rpn", edit_backend="rpn")
+    source = grammar.parse("div(close,delay(close,1))")
+    task = LowerTask(source, (), (), 0.0)
+    rng = torch.get_rng_state()
+    original_final, original = model.sample(source, task=task)
+    torch.set_rng_state(rng)
+    packed_final, packed = model.sample(source, task=task, pack_actions=True)
+    assert packed_final == original_final
+    assert len(packed) == len(original)
+    for old, new in zip(original, packed, strict=True):
+        assert "legal_actions" not in new
+        assert model._recorded_edits(new) == old["legal_actions"]
+        assert new["logp"] == old["logp"]
+
+    def unexpected_enumeration(tree):
+        pytest.fail("packed replay must use the recorded action support")
+
+    monkeypatch.setattr(model.edit_kernel, "edits", unexpected_enumeration)
+    torch.testing.assert_close(model.rows(packed), model.rows(original), rtol=0, atol=0)
+    for old, new in zip(original, packed, strict=True):
+        torch.testing.assert_close(model.replay_row(new), model.replay_row(old), rtol=0, atol=0)
+
+
 @pytest.mark.parametrize("kind", ["editor", "generator", "selector"])
 @pytest.mark.parametrize(("drift", "sampling_layout_update"), [
     (5e-5, False), (0.0002454519271850586, False), (0.00059, False), (0.00061, True)

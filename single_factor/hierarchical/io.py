@@ -47,7 +47,15 @@ def save_json(path, value):
         temporary = Path(handle.name)
         json.dump(clean(value), handle, ensure_ascii=False, indent=2, allow_nan=False)
     try:
-        os.replace(temporary, path)
+        for attempt in range(7):
+            try:
+                os.replace(temporary, path)
+                break
+            except OSError as error:
+                # On Windows a reader may briefly hold the destination without delete sharing.
+                if getattr(error, "winerror", None) not in (5, 32, 33) or attempt == 6:
+                    raise
+                time.sleep(0.05 * (attempt + 1))
     finally:
         temporary.unlink(missing_ok=True)
 

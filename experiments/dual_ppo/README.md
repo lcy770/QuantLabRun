@@ -63,6 +63,26 @@ git push -u newrepo HEAD:main
 
 仓库已包含历史主行情`backend/data_cache/master`和历史面板`datasets/ppo_reference_20260213`。`var/`下新生成的面板、模型、日志和结果按运行产物管理。数据内容、SHA256清单及历史smoke命令见 [随仓库数据集](../../datasets/README.md)。
 
+## 市场状态条件双层 PPO
+
+使用沪深300和中证500官方收盘指数。每个指数输入缩放后的 20 日对数收益、20 日年化波动和
+60 日回撤，再加入两指数 20 日收益差与当前股票池的两个标记。下层起点策略和编辑器使用
+G 段开始前的最后一个收盘状态，上层成员选择和价值网络使用 A 段最后一个收盘状态。
+分池构建 F/G/A/R 滚动任务，共享模型参数，按任务轮换覆盖两池及不同日期。
+
+训练使用 3,000 公式库的 54 字段文法及对应冻结面板。截面奖励按当日真实成分计算，
+财务字段按已披露时间对齐，缺失值保留。下层起点由全库分类策略采样，
+其中 10% 权重均匀探索，给每个起点至少 0.1/3000 的概率。上层候选仍按同一任务的 G 段门槛准入。
+该库已经使用 2025–2026 年标签筛选，本窗口的训练结果属于开发实验。
+
+在训练机项目根目录运行下列命令。生产配置使用 12 小时下层、12 小时上层和 24 小时交替训练。
+分阶段按完整批次保存检查点，复跑同一协议和结果路径时从已提交批次恢复。
+
+    $py = 'var/venvs/dualppo/Scripts/python.exe'
+    $run = 'var/experiments/market_dual_csi_20261128'
+    & $py -X utf8 experiments/dual_ppo/market_study.py --output "$run/long_protocol" --mode long --width 64
+    & $py -X utf8 -m single_factor.hierarchical.comparison_cli run --protocol "$run/long_protocol/protocol.json" --output "$run/long_results" --seeds 0 --nodes market_dual_ppo --train-only
+
 ## 实验电脑环境
 
 在另一台电脑克隆并进入仓库，既有历史数据会随仓库取得。最新行情通过数据库快照准备。

@@ -43,6 +43,9 @@ def load_selection_config(path):
         raise ValueError("seed must be a nonnegative integer")
     if config["data_mode"] not in {"exploratory", "formal"}:
         raise ValueError("data_mode must be exploratory or formal")
+    market_width = config.get("market_width", 0)
+    if type(market_width) is not int or market_width < 0:
+        raise ValueError("market_width must be a nonnegative integer")
     grammar = Grammar(**config["grammar"])
     if grammar.max_lookback > config["lookback"] or config["future_days"] < config["target_horizon"]:
         raise ValueError("panel buffers do not support grammar/target horizon")
@@ -63,6 +66,11 @@ def load_selection_config(path):
         raise ValueError("positive alpha and an explicit search/feedback H segment are required")
     if reward["reference_seconds"] is not None and (not math.isfinite(reward["reference_seconds"]) or reward["reference_seconds"] <= 0):
         raise ValueError("reference_seconds must be finite and positive")
+    if "portfolio_weight" in reward:
+        weight = reward["portfolio_weight"]
+        rebalance = reward.get("trading_rebalance_days", 10)
+        if not math.isfinite(weight) or weight < 0 or type(rebalance) is not int or rebalance < 1:
+            raise ValueError("invalid portfolio reward weight or rebalance interval")
     config.setdefault("initial_seeds", 16)
     config.setdefault("corpus", {"count": 144, "noise_steps": 4, "seed": 0})
     pretrain = config.setdefault("pretrain", {})
@@ -97,6 +105,12 @@ def load_selection_config(path):
     lower, upper = config["lower"], config["upper"]
     lower.setdefault("batch_formulas", 16)
     lower.setdefault("shortlist_size", 32)
+    full_bank = lower.get("full_bank_size", 0)
+    if type(full_bank) is not int or full_bank < 0:
+        raise ValueError("full_bank_size must be a nonnegative integer")
+    if full_bank and (lower["shortlist_size"] is not None or not config.get("initial_library")
+                      or not 0 < lower.get("start_exploration", 0.1) < 1):
+        raise ValueError("full-bank sampling requires a fixed library, exploration and no shortlist")
     lower.setdefault("diffusion_steps", config["corpus"]["noise_steps"])
     lower.setdefault("perturbation_steps", lower["diffusion_steps"])
     if type(lower.get("learned_stop", False)) is not bool:
@@ -105,11 +119,22 @@ def load_selection_config(path):
         raise ValueError("lower quality_delta_reward must be a boolean")
     if lower.get("quality_delta_reward", False) and not lower.get("learned_stop", False):
         raise ValueError("quality_delta_reward requires learned_stop")
+    continuation_samples = lower.get("continuation_samples", 0)
+    if type(continuation_samples) is not int or continuation_samples < 0:
+        raise ValueError("lower continuation_samples must be a nonnegative integer")
+    if continuation_samples and not lower.get("learned_stop", False):
+        raise ValueError("sampled continuation requires learned_stop")
     upper.setdefault("episodes_per_batch", 4)
     upper.setdefault("joint_iterations", 4)
     upper.setdefault("max_members", 10)
     if upper["max_members"] is not None and (type(upper["max_members"]) is not int or upper["max_members"] < 1):
         raise ValueError("max_members must be a positive integer or null for stop-only selection")
+    if "dynamic_fixed_counts" in upper:
+        counts = upper["dynamic_fixed_counts"]
+        if (not isinstance(counts, list) or len(counts) != 3
+                or any(type(size) is not int or size < 1 for size in counts)
+                or sorted(set(counts)) != counts or market_width != 9):
+            raise ValueError("dynamic fixed selection requires three increasing counts and two-index market observations")
     upper.setdefault("pool_attempts", 128)
     search = config.setdefault("search", {})
     for name, value in {"candidate_capacity": 128, "max_attempts": 10000,
@@ -131,11 +156,13 @@ def load_selection_config(path):
         raise ValueError("target_count must be a positive integer")
     positive = [(config, "initial_seeds"), (reward, "block_days"), (reward, "calibration_samples"),
                 (config["corpus"], "noise_steps"), (config["corpus"], "count"), (pretrain, "batch_size"),
-                (lower, "batch_formulas"), (lower, "shortlist_size"), (lower, "diffusion_steps"),
+                (lower, "batch_formulas"), (lower, "diffusion_steps"),
                 (upper, "episodes_per_batch"), (upper, "pool_attempts"),
                 (search, "candidate_capacity"), (search, "max_attempts")]
     if any(type(section[name]) is not int or section[name] < 1 for section, name in positive):
         raise ValueError("positive integer size/horizon settings are required")
+    if not full_bank and (type(lower["shortlist_size"]) is not int or lower["shortlist_size"] < 1):
+        raise ValueError("shortlist sampling requires a positive shortlist_size")
     for section, name in ((pretrain, "epochs"), (upper, "joint_iterations"), (lower, "perturbation_steps")):
         if type(section[name]) is not int or section[name] < 0:
             raise ValueError(f"{name} must be a nonnegative integer")
@@ -148,6 +175,12 @@ def load_selection_config(path):
         raise ValueError("task names must be unique path-safe identifiers")
     if not any(task["role"] == "train" for task in tasks):
         raise ValueError("at least one training task is required")
+    overlap = config.get("library_screening_mode", "chronological")
+    if overlap not in {"chronological", "overlapping_development"}:
+        raise ValueError("invalid library screening mode")
+    if overlap == "overlapping_development" and (config["data_mode"] != "exploratory"
+            or not all(t["role"] == "train" and "future" not in t for t in tasks)):
+        raise ValueError("overlapping selection is restricted to exploratory training tasks")
     identities = {}
     config["data_fingerprints"] = {}
     for task in tasks:
@@ -171,12 +204,15 @@ def load_selection_config(path):
                     raise ValueError("grammar fields missing from cache")
                 if config["data_mode"] == "formal" and not manifest.get("data_conventions_verified", False):
                     raise ValueError("formal data conventions have not been verified")
+                if market_width and (manifest.get("market_width") != market_width or not manifest.get("market_file")):
+                    raise ValueError("configured market features are missing from the cache manifest")
                 files = {"manifest.json", "dates.npy", "codes.json"}
                 files.update(f"{field}.npy" for field in manifest["fields"])
                 if manifest.get("label_file"):
                     files.add(manifest["label_file"])
                 else:
                     files.add("close.npy")
+                files.update(manifest[k] for k in ("market_file", "membership_file", "benchmark_file") if manifest.get(k))
                 identities[str(cache)] = digest([(filename, file_hash(cache / filename)) for filename in sorted(files)])
             config["data_fingerprints"][f"{task['name']}.{name}"] = identities[str(cache)]
     for name in ("initial_library", "initializer_checkpoint"):

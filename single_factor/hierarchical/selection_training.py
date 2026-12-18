@@ -27,6 +27,10 @@ def selection_bundle(generator, selector, config, **extra):
     return {"format_version": 10, "architecture": ARCHITECTURE, "grammar": generator.grammar.config(),
             "width": generator.width, "noise_steps": generator.noise_steps,
             "learned_stop": generator.editor.stop_head is not None,
+            **({"conditioned_model": {"market_width": config.get("market_width", 0),
+                "full_bank_size": config["lower"].get("full_bank_size", 0),
+                "start_exploration": config["lower"].get("start_exploration", 0.1)}}
+               if config.get("market_width") or config["lower"].get("full_bank_size") else {}),
             "lower": generator.state_dict(), "upper": selector.state_dict(),
             "model_metadata": model_metadata(generator, selector, generator.width),
             "configuration_hash": config["fingerprint"], "reward": config["reward"], **extra}
@@ -38,8 +42,9 @@ def restore_selection_models(bundle, device="cpu"):
         raise ValueError("not a candidate_selection checkpoint")
     grammar = Grammar(**bundle["grammar"])
     generator = GeneratorPolicy(grammar, bundle["width"], bundle["noise_steps"],
-                                learned_stop=bundle.get("learned_stop", False)).to(device)
-    selector = SelectorPolicy(grammar, bundle["width"]).to(device)
+                                learned_stop=bundle.get("learned_stop", False),
+                                **bundle.get("conditioned_model", {})).to(device)
+    selector = SelectorPolicy(grammar, bundle["width"], bundle.get("conditioned_model", {}).get("market_width", 0)).to(device)
     generator.load_state_dict(bundle["lower"])
     selector.load_state_dict(bundle["upper"])
     return generator, selector
@@ -61,8 +66,11 @@ class SelectionCampaign:
         self.rng = random.Random(config["seed"])
         self.grammar = Grammar(**config["grammar"])
         self.lower = GeneratorPolicy(self.grammar, config["width"], config["corpus"]["noise_steps"],
-                                     learned_stop=config["lower"].get("learned_stop", False)).to(config["device"])
-        self.upper = SelectorPolicy(self.grammar, config["width"]).to(config["device"])
+                                     learned_stop=config["lower"].get("learned_stop", False),
+                                     market_width=config.get("market_width", 0),
+                                     full_bank_size=config["lower"].get("full_bank_size", 0),
+                                     start_exploration=config["lower"].get("start_exploration", 0.1)).to(config["device"])
+        self.upper = SelectorPolicy(self.grammar, config["width"], config.get("market_width", 0)).to(config["device"])
         self.lower_optimizer = torch.optim.Adam(self.lower.parameters(), lr=config["lower"]["learning_rate"])
         self.upper_optimizer = torch.optim.Adam(self.upper.parameters(), lr=config["upper"]["learning_rate"])
         self.pretrain_optimizer = torch.optim.Adam(self.lower.editor.parameters(), lr=config["pretrain"]["learning_rate"])
@@ -135,11 +143,14 @@ class SelectionCampaign:
                 raise ValueError("initial library contains unvalidated records")
             manifest = json.loads((path.parent / "library_manifest.json").read_text(encoding="utf-8"))
             boundary = min(self.panels[t["name"]]["search"].dates.min() for t in self.training_tasks)
-            if np.datetime64(manifest["latest_screening_label"]) >= boundary:
+            if (self.config.get("library_screening_mode") != "overlapping_development"
+                    and np.datetime64(manifest["latest_screening_label"]) >= boundary):
                 raise ValueError("initial library screening labels reach training generation dates")
             result = [self.grammar.validate(Node.from_dict(record["ast"])) for record in records]
             if len({tree.id for tree in result}) != len(result):
                 raise ValueError("initial library contains canonical duplicates")
+            if (size := self.config["lower"].get("full_bank_size")) and size != len(result):
+                raise ValueError("full-bank action count differs from library size")
             return result
         rng = random.Random(self.config["seed"])
         result, identities = [], set()

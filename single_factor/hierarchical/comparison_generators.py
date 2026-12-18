@@ -27,7 +27,10 @@ class DiffusionBackend:
         self.grammar, self.config = grammar, config
         self.device = torch.device(config["device"])
         self.policy = GeneratorPolicy(grammar, config["width"], config["corpus"]["noise_steps"],
-                                      learned_stop=config["lower"].get("learned_stop", False)).to(self.device)
+                                      learned_stop=config["lower"].get("learned_stop", False),
+                                      market_width=config.get("market_width", 0),
+                                      full_bank_size=config["lower"].get("full_bank_size", 0),
+                                      start_exploration=config["lower"].get("start_exploration", 0.1)).to(self.device)
         self.optimizer = torch.optim.Adam(self.policy.parameters(), lr=config["lower"]["learning_rate"])
         self.syntax_optimizer = torch.optim.Adam(self.policy.editor.parameters(), lr=config["pretrain"]["learning_rate"])
         self.pretrained_only = pretrained_only

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+import math
 from time import perf_counter
 
 import torch
@@ -12,16 +13,69 @@ from torch.nn import functional as F
 from .models import LowerPolicy, LowerTask, RPNEncoder, UpperPolicy, mlp
 
 
+class FullBankStarter(nn.Module):
+    """Learn one categorical policy over the fixed library, with an exploration floor."""
+
+    def __init__(self, width, size, market_width, exploration):
+        super().__init__()
+        self.ids = nn.Embedding(size, width)
+        self.actor_stats = mlp(7, width, width)
+        self.actor_context = mlp(market_width + 1, width, width)
+        self.critic = mlp(market_width + 8, width, 1)
+        self.exploration = exploration
+
+    def distribution(self, observation):
+        if len(observation.ids) != self.ids.num_embeddings:
+            raise ValueError("full-bank action count differs from the fixed library")
+        reference = self.ids.weight
+        stats = reference.new_tensor(observation.statistics)
+        context = reference.new_tensor((*observation.market, observation.remaining_fraction))
+        query = self.actor_context(context)
+        logits = (reference + self.actor_stats(stats)) @ query / math.sqrt(reference.shape[1])
+        probabilities = logits.softmax(dim=0) * (1 - self.exploration)
+        probabilities = probabilities + self.exploration / len(probabilities)
+        value = self.critic(torch.cat((context, stats.mean(dim=0)))).squeeze()
+        return Categorical(probs=probabilities), value
+
+    @torch.no_grad()
+    def sample(self, observation):
+        distribution, value = self.distribution(observation)
+        index = int(distribution.sample())
+        return {"observation": observation, "index": index, "value": float(value),
+                "logp": float(distribution.logits[index])}
+
+    def rows(self, rows):
+        evaluated = {}
+        output = []
+        for row in rows:
+            observation = row["observation"]
+            key = id(observation)
+            if key not in evaluated:
+                distribution, value = self.distribution(observation)
+                evaluated[key] = distribution.logits, value, distribution.entropy()
+            logits, value, entropy = evaluated[key]
+            output.append((logits[row["index"]], value, entropy))
+        return output
+
+    def row(self, row):
+        return self.rows([row])[0]
+
+    replay_row = row
+
+
 class GeneratorPolicy(nn.Module):
     """起点选择头与原生 RPN 去噪策略共用一个下层优化器和终点奖励。"""
 
-    def __init__(self, grammar, width, noise_steps, *, learned_stop=False):
+    def __init__(self, grammar, width, noise_steps, *, learned_stop=False,
+                 market_width=0, full_bank_size=0, start_exploration=0.1):
         """复用现有起点网络及合法编辑策略，保留源公式的持续条件。"""
         super().__init__()
         self.grammar, self.width, self.noise_steps = grammar, width, noise_steps
-        self.starter = UpperPolicy(grammar, width, representation="rpn")
+        self.starter = (FullBankStarter(width, full_bank_size, market_width, start_exploration)
+                        if full_bank_size else UpperPolicy(grammar, width, representation="rpn"))
         self.editor = LowerPolicy(grammar, width, noise_steps, use_task=True,
-                                  representation="rpn", edit_backend="rpn", learned_stop=learned_stop)
+                                  representation="rpn", edit_backend="rpn", learned_stop=learned_stop,
+                                  market_width=market_width)
 
     def rows(self, rows):
         """按动作种类重放同一下层轨迹，返回各决策自己的概率、价值和熵。"""
@@ -66,12 +120,13 @@ class GeneratorPolicy(nn.Module):
             start_row["error"] = str(error)
             return None, [start_row], None
         noisy, _ = self.editor.corrupt(source, perturbation_steps, rng)
-        task = LowerTask(source, (), (), 0.0)
+        task = LowerTask(source, (), (), 0.0, market=getattr(observation, "market", ()))
         learned_stop = self.editor.stop_head is not None
         if learned_stop and record:
             start_row["edit_completed_at"] = perf_counter()
         final, edits = self.editor.sample(noisy, remaining=None if learned_stop else steps,
-                                          record=record, task=task, time_edits=learned_stop and record)
+                                          record=record, task=task, time_edits=learned_stop and record,
+                                          pack_actions=learned_stop)
         start_row["kind"] = "start"
         for row in edits:
             row["kind"] = "edit"
@@ -88,6 +143,8 @@ class SelectionObservation:
     maximum: int
     pool_id: str
     independent_stop: bool = False
+    market: tuple[float, ...] = ()
+    fixed_count: bool = False
 
     def __post_init__(self):
         """验证候选、特征、相关矩阵和已选成员的一致性。"""
@@ -97,19 +154,20 @@ class SelectionObservation:
                 or any(len(row) != 6 for row in self.features)
                 or len(set(self.selected)) != len(self.selected)
                 or any(index < 0 or index >= count for index in self.selected)
-                or len(self.selected) > self.maximum):
+                or len(self.selected) > self.maximum or not all(map(math.isfinite, self.market))):
             raise ValueError("inconsistent selection observation")
 
 
 class SelectionTower(nn.Module):
     """对候选置换等变、对已选集合置换不变的成员条件编码。"""
 
-    def __init__(self, grammar, width):
+    def __init__(self, grammar, width, market_width=0):
         """分别创建公式编码器与 A 段指标投影。"""
         super().__init__()
         self.encoder = RPNEncoder(grammar, width)
         self.candidate = mlp(width + 6, width, width)
         self.width = width
+        self.market = mlp(market_width, width, width) if market_width else None
 
     def forward(self, observation, encoded=None):
         """汇总候选及已选集合，并为每个候选计算对已选集合的有向相关特征。"""
@@ -125,6 +183,8 @@ class SelectionTower(nn.Module):
         fraction = reference.new_tensor([len(observation.selected) / observation.maximum])
         selected = values[list(observation.selected)].mean(0) if observation.selected else zero
         context = torch.cat((whole, selected, fraction))
+        if self.market is not None:
+            context = torch.cat((context, self.market(reference.new_tensor(observation.market))))
         relations = reference.new_zeros((len(observation.trees), 3))
         if observation.selected:
             # 每步只复制已选成员对应的列，避免反复搬运整个大候选池的矩阵。
@@ -136,14 +196,15 @@ class SelectionTower(nn.Module):
 class SelectorPolicy(nn.Module):
     """上层仅选择未选成员或 STOP，状态价值与策略使用独立参数。"""
 
-    def __init__(self, grammar, width):
+    def __init__(self, grammar, width, market_width=0):
         """创建成员、停止与价值输出头。"""
         super().__init__()
-        self.actor = SelectionTower(grammar, width)
-        self.critic = SelectionTower(grammar, width)
-        self.member_head = mlp(3 * width + 4, width, 1)
-        self.stop_head = mlp(2 * width + 1, width, 1)
-        self.value_head = mlp(2 * width + 1, width, 1)
+        self.actor = SelectionTower(grammar, width, market_width)
+        self.critic = SelectionTower(grammar, width, market_width)
+        extra = width if market_width else 0
+        self.member_head = mlp(3 * width + 4 + extra, width, 1)
+        self.stop_head = mlp(2 * width + 1 + extra, width, 1)
+        self.value_head = mlp(2 * width + 1 + extra, width, 1)
 
     def distribution(self, observation, actor_encoding=None, critic_encoding=None):
         """在完整候选索引上屏蔽已选成员，末索引始终表示 STOP。"""
@@ -158,6 +219,8 @@ class SelectorPolicy(nn.Module):
             mask[blocked] = True
             members = members.masked_fill(mask, -torch.inf)
         stop = self.stop_head(context).reshape(1)
+        if observation.fixed_count and len(blocked) < len(members):
+            stop = torch.full_like(stop, -torch.inf)
         if observation.independent_stop and len(blocked) < len(members):
             # 先决定是否停止，继续时再在未选成员中分配概率。
             logits = torch.cat((F.log_softmax(members, dim=0) + F.logsigmoid(-stop), F.logsigmoid(stop)))
