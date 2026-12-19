@@ -133,8 +133,8 @@ def load_selection_config(path):
         counts = upper["dynamic_fixed_counts"]
         if (not isinstance(counts, list) or len(counts) != 3
                 or any(type(size) is not int or size < 1 for size in counts)
-                or sorted(set(counts)) != counts or market_width != 9):
-            raise ValueError("dynamic fixed selection requires three increasing counts and two-index market observations")
+                or market_width != 9):
+            raise ValueError("dynamic fixed selection requires three positive regime counts and two-index market observations")
     upper.setdefault("pool_attempts", 128)
     search = config.setdefault("search", {})
     for name, value in {"candidate_capacity": 128, "max_attempts": 10000,
