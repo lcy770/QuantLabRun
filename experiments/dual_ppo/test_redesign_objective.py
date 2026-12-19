@@ -35,6 +35,24 @@ def test_formula_and_signal_duplicate():
     assert bank.duplicate(SimpleNamespace(tree=seed,signal_hash="other"))
 
 
+def test_capacity_and_usage_threshold_require_mature_evidence():
+    initial=[Node("open"),Node("close"),Node("low")]
+    previous=DiscoveryBank(initial,"csi300",date(2020,1,1),date(2020,2,1))
+    previous.total_draws=4999
+    previous.drawn.update({initial[0].id:4997,initial[1].id:1,initial[2].id:1})
+    previous.produced_qualified.add(initial[0].id)
+    previous.discoveries=tuple(SimpleNamespace(tree=Node(name),signal_hash=name,quality=.5) for name in ("high","volume"))
+    early=DiscoveryBank(initial,"csi300",date(2020,3,1),date(2020,4,1))
+    early.refresh([previous],730,5000,4,.0002)
+    assert not early.retired_ids and len(early.active)==1 and early.pending_count==1
+    previous.total_draws=5000;previous.drawn[initial[0].id]+=1
+    mature=DiscoveryBank(initial,"csi300",date(2020,3,1),date(2020,4,1))
+    mature.refresh([previous],730,5000,4,.0002)
+    assert len(mature.retired_ids)==1 and initial[0].id not in mature.retired_ids
+    assert len(initial)-len(mature.retired_ids)+len(mature.active)==4
+    assert np.isclose(mature.last_pruned[0]["usage_rate"],.0002)
+
+
 def test_persistence_windows_respect_final_holdout(tmp_path):
     dates=np.arange(np.datetime64("2015-01-01"),np.datetime64("2016-01-01"))
     np.save(tmp_path/"dates.npy",dates)
