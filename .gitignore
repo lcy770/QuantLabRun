@@ -1,0 +1,79 @@
+# ===== Python =====
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+.venv/
+build/
+dist/
+
+# ===== 测试 / 工具缓存 =====
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# ===== IDE =====
+.idea/
+.vscode/
+*.swp
+
+# ===== 数据缓存与生成产物 =====
+# 运行期数据统一根：data_cache / outputs / factor_runs 都在这里
+/var/
+
+# 旧布局（兼容历史工作区）
+# Legacy master cache remains in historical revisions.
+backend/data_cache/master/
+backend/data_cache/stock_daily/
+backend/data_cache/sample_store/
+backend/data_cache/factor_runtime/
+backend/data_cache/pools/
+backend/data_cache/sample_200k.csv
+
+# 历史因子、组合与回测结果不入库
+backend/factor_runs/
+backend/outputs/
+backend/jobs/
+# 仓库根 factor_runs/ 是 API / CLI / MySQL 统一使用的因子运行根目录
+/factor_runs/
+
+# single_factor 生成的数据/缓存/运行产物
+single_factor/data/
+single_factor/cache/
+single_factor/run/
+single_factor/out/
+single_factor/logs/
+
+# research 流水线运行产物
+research_runs/
+research_data/snapshots/
+research_data/manifest.json
+research_data/current.txt
+
+docs_render_check/
+_qa_research_8_25_run2/
+
+# ===== 敏感信息 =====
+.env
+.env.*
+!.env.example
+**/config.local.yaml
+# 本地环境变量文件（如 configs/clickhouse.local.env：数据库密码）
+**/*.local.env
+
+# ===== 大文件 / 数据二进制（主缓存 parquet 已显式保留）=====
+*.npy
+*.npz
+
+# 随仓库提供的500股历史实验面板
+!/datasets/ppo_reference_20260213/*.npy
+
+# ===== Word 临时锁文件 =====
+~$*
+
+# ===== 系统文件 =====
+.DS_Store
+Thumbs.db

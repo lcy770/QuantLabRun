@@ -1,0 +1,100 @@
+{
+  "created_at": "2026-11-17",
+  "repository": "https://github.com/lcy770/QuantLabRun",
+  "historical_panel_end": "2026-02-13",
+  "files": [
+    {
+      "path": "datasets/data_readiness_20261117.json",
+      "bytes": 2062,
+      "sha256": "26d65b99f91f335bb38ef23ca5c70cba2cfcfbb9084f1b04a277e542a84bb8f4"
+    },
+    {
+      "path": "datasets/ppo_reference_20260213/adjustment_factor.npy",
+      "bytes": 4532128,
+      "sha256": "d76922a939c96810778c68dac02d2a7004e86e532c17a94f2213e85a563cc72b"
+    },
+    {
+      "path": "datasets/ppo_reference_20260213/amount.npy",
+      "bytes": 2266128,
+      "sha256": "7c3c5c4db327b950200d572da2dd8651254f045aea4235a01aed26253211e7c4"
+    },
+    {
+      "path": "datasets/ppo_reference_20260213/close.npy",
+      "bytes": 2266128,
+      "sha256": "e9890e7f24f0a4a7c0cff305ae0c817b5bc33d78a77bd88f21016aa1e4a51b14"
+    },
+    {
+      "path": "datasets/ppo_reference_20260213/codes.json",
+      "bytes": 6503,
+      "sha256": "0a679a9177721c4b9da6c21c611335cb7b3c6d6523ab292a85e28fcd64f9e094"
+    },
+    {
+      "path": "datasets/ppo_reference_20260213/data_audit.json",
+      "bytes": 42714,
+      "sha256": "9ed8e227c2ace0ddbe7c3e20c2c9b419339a89c9d1924095d62eddca09816378"
+    },
+    {
+      "path": "datasets/ppo_reference_20260213/dates.npy",
+      "bytes": 9192,
+      "sha256": "0454f42826afeea75a259feefae54bf449d1c5631d955c8a9623110acce0fadd"
+    },
+    {
+      "path": "datasets/ppo_reference_20260213/high.npy",
+      "bytes": 2266128,
+      "sha256": "ebb2923bab2752227d10390b73c946d2f54794dfa2c3cd0e5263589bc15202fe"
+    },
+    {
+      "path": "datasets/ppo_reference_20260213/label_h20.npy",
+      "bytes": 4532128,
+      "sha256": "ab37eabb4c47014e3e2ce12844a802fabff05a552e46f4f7fea306caf0b7918c"
+    },
+    {
+      "path": "datasets/ppo_reference_20260213/low.npy",
+      "bytes": 2266128,
+      "sha256": "69d4ee3dafc548b2b4b760580068dd261f30f3da2bfdf2685b31afc07169f90f"
+    },
+    {
+      "path": "datasets/ppo_reference_20260213/manifest.json",
+      "bytes": 1800,
+      "sha256": "4839b4b362dea5b5fd47d2cc9a9fbeb8096f41a7c7eb994ea51b0db45ad36a9e"
+    },
+    {
+      "path": "datasets/ppo_reference_20260213/open.npy",
+      "bytes": 2266128,
+      "sha256": "afffe86cd19c979ece30eb79cc5da8d1bcfe3dd65e9f8011b78c66bf52e26643"
+    },
+    {
+      "path": "datasets/ppo_reference_20260213/reference_daily_return.npy",
+      "bytes": 4532128,
+      "sha256": "8f20661f9c0eb99bd01c8f7b3be1f05d78d9f36cea8ec565100599ea29359acc"
+    },
+    {
+      "path": "datasets/ppo_reference_20260213/repair_manifest.json",
+      "bytes": 1228,
+      "sha256": "65223382d2da93f2c9dbc61c911c46601371ce601434b05e554fff0ec642e3cd"
+    },
+    {
+      "path": "datasets/ppo_reference_20260213/TurnoverRate.npy",
+      "bytes": 2266128,
+      "sha256": "024fa50f696831045d7cba612b4013f5f52612cba9df0b5d2672fdc6987c09cd"
+    },
+    {
+      "path": "datasets/ppo_reference_20260213/volume.npy",
+      "bytes": 2266128,
+      "sha256": "951546f1d662e210edeb2111a521ee7f74e4a659693e1a7acc60bd63f89cebde"
+    }
+  ],
+  "file_count": 5450,
+  "total_bytes": 865670935,
+  "missing_whole_market_sessions": [
+    "2026-02-27",
+    "2026-03-02",
+    "2026-03-03",
+    "2026-03-04",
+    "2026-03-05",
+    "2026-03-06",
+    "2026-03-09",
+    "2026-04-28"
+  ],
+  "data_conventions_verified": false
+}
