@@ -1,0 +1,3 @@
+# Keep original audited bytes stable on Windows and Linux.
+*.json -text
+*.jsonl -text

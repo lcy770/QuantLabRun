@@ -1,0 +1,149 @@
+{
+  "prompt": "Develop language-guided plans for the research topic intraday: price location, overnight gaps and intraday movement. Return exactly 8 seed plans and 4 edit plans, all family='intraday'. Each seed plan should have a distinct abstract operator structure. Give most seed plans two different semantic field slots and both short and long window slots where sensible, so valid fields and windows can be instantiated locally in many ways. Use different economic mechanisms rather than only changing numeric windows. Edit plans must have different transformations and contextual applicability. Use at most three named field slots per plan. Avoid constants or identities that make the signal trivial. Describe the hypothesis or intended edit in one short sentence. Allowed semantic field groups: price, return, range, activity, volume, amount, valuation, profitability, balance, cashflow, size, accounts, liquidity. Use placeholders x, y, z only; roles maps each used field placeholder to one field group. The local compiler binds a placeholder to an available field in that group. All field groups except price (price units), volume (shares) and amount (price times shares) are treated as dimensionless by this grammar. Use matching units for add, sub, min, max. Allowed operators: abs, sign, reverse, log, add, sub, mul, div, max, min, ts_mean, ts_std, ts_var, delay, delta, ts_corr, ts_covariance, ts_rank. Unary abs/sign/reverse/log take one expression, binary arithmetic takes two expressions. ts_mean/ts_std/ts_var/delay/delta/ts_rank take (expression, window); ts_corr/ts_covariance take (left,right,window). Windows may be integer 1, 5, 10, 20, 40 or placeholders ws (short) and wl (long), only in the final argument of rolling operations. Constants are -1,-0.5,0,0.5,1,2. Abstract programs use function-call notation and at most 15 tree nodes before anchor expansion. No code, additional operators, field names, or literal future observations. For kind seed, use at least one role and no anchor; applies_to must be []. For kind edit, include the entire current subexpression as anchor, possibly repeated, and specify applies_to as semantic field groups, or ['any'] when generally applicable. The natural-language intent must describe the actual transformation accurately. An item is {kind, family, intent, template, roles, applies_to}. Return {\"guides\":[...]} only.",
+  "system": "You translate economic hypotheses and editing instructions into abstract typed program plans. Bind semantic roles to placeholders, never use security observations, prices, future returns, actual security codes, or proprietary data. Return JSON.",
+  "model": "deepseek-flash",
+  "request_id": "d42fa085-3e0b-4e72-b414-ee281d06bf41",
+  "usage": {
+    "prompt_tokens": 600,
+    "completion_tokens": 798,
+    "total_tokens": 1398,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "prompt_cache_hit_tokens": 0,
+    "prompt_cache_miss_tokens": 600
+  },
+  "finish_reason": "stop",
+  "result": {
+    "guides": [
+      {
+        "kind": "seed",
+        "family": "intraday",
+        "intent": "Test whether price location within the recent range predicts subsequent intraday movement through range compression.",
+        "template": "ts_rank(div(sub(x,ts_mean(x,ws)),max(ts_std(x,wl),0.5)),ws)",
+        "roles": {
+          "x": "price"
+        },
+        "applies_to": []
+      },
+      {
+        "kind": "seed",
+        "family": "intraday",
+        "intent": "Test whether overnight gap direction interacts with recent return dispersion to predict intraday continuation.",
+        "template": "mul(sign(delta(x,1)),ts_rank(ts_std(y,wl),ws))",
+        "roles": {
+          "x": "price",
+          "y": "return"
+        },
+        "applies_to": []
+      },
+      {
+        "kind": "seed",
+        "family": "intraday",
+        "intent": "Test whether abnormal activity relative to its long-run level amplifies the intraday response to price location.",
+        "template": "mul(ts_rank(div(x,ts_mean(x,wl)),ws),ts_rank(ts_std(y,ws),wl))",
+        "roles": {
+          "x": "activity",
+          "y": "range"
+        },
+        "applies_to": []
+      },
+      {
+        "kind": "seed",
+        "family": "intraday",
+        "intent": "Test whether volume-weighted price movement relative to recent volatility captures intraday momentum.",
+        "template": "ts_corr(mul(x,y),ts_mean(z,wl),ws)",
+        "roles": {
+          "x": "price",
+          "y": "volume",
+          "z": "return"
+        },
+        "applies_to": []
+      },
+      {
+        "kind": "seed",
+        "family": "intraday",
+        "intent": "Test whether liquidity-adjusted price displacement from its short mean predicts intraday reversal.",
+        "template": "reverse(ts_rank(div(sub(x,ts_mean(x,ws)),max(y,0.5)),wl))",
+        "roles": {
+          "x": "price",
+          "y": "liquidity"
+        },
+        "applies_to": []
+      },
+      {
+        "kind": "seed",
+        "family": "intraday",
+        "intent": "Test whether the interaction of range expansion and turnover predicts intraday directional persistence.",
+        "template": "mul(sign(delta(x,ws)),ts_rank(div(y,ts_mean(y,wl)),ws))",
+        "roles": {
+          "x": "range",
+          "y": "amount"
+        },
+        "applies_to": []
+      },
+      {
+        "kind": "seed",
+        "family": "intraday",
+        "intent": "Test whether price location relative to its long mean is moderated by short-term return volatility.",
+        "template": "div(sub(x,ts_mean(x,wl)),add(ts_std(y,ws),0.5))",
+        "roles": {
+          "x": "price",
+          "y": "return"
+        },
+        "applies_to": []
+      },
+      {
+        "kind": "seed",
+        "family": "intraday",
+        "intent": "Test whether covariance between price location and activity captures intraday information flow.",
+        "template": "ts_covariance(ts_rank(x,ws),ts_rank(y,wl),ws)",
+        "roles": {
+          "x": "price",
+          "y": "activity"
+        },
+        "applies_to": []
+      },
+      {
+        "kind": "edit",
+        "family": "intraday",
+        "intent": "Replace the anchored expression with its negative to flip the directional hypothesis.",
+        "template": "reverse(anchor)",
+        "roles": {},
+        "applies_to": [
+          "any"
+        ]
+      },
+      {
+        "kind": "edit",
+        "family": "intraday",
+        "intent": "Replace the anchored expression with its absolute value to test magnitude rather than direction.",
+        "template": "abs(anchor)",
+        "roles": {},
+        "applies_to": [
+          "any"
+        ]
+      },
+      {
+        "kind": "edit",
+        "family": "intraday",
+        "intent": "Replace the anchored expression with its sign to test only directional information.",
+        "template": "sign(anchor)",
+        "roles": {},
+        "applies_to": [
+          "any"
+        ]
+      },
+      {
+        "kind": "edit",
+        "family": "intraday",
+        "intent": "Replace the anchored expression with its short-window time-series rank to make the signal cross-sectionally comparable over time.",
+        "template": "ts_rank(anchor,ws)",
+        "roles": {},
+        "applies_to": [
+          "any"
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,169 @@
+{
+  "prompt": "Develop language-guided plans for the research topic volume: trading activity, activity surprises and price-volume relationships. Return exactly 8 seed plans and 4 edit plans, all family='volume'. Each seed plan should have a distinct abstract operator structure. Give most seed plans two different semantic field slots and both short and long window slots where sensible, so valid fields and windows can be instantiated locally in many ways. Use different economic mechanisms rather than only changing numeric windows. Edit plans must have different transformations and contextual applicability. Use at most three named field slots per plan. Avoid constants or identities that make the signal trivial. Describe the hypothesis or intended edit in one short sentence. Allowed semantic field groups: price, return, range, activity, volume, amount, valuation, profitability, balance, cashflow, size, accounts, liquidity. Use placeholders x, y, z only; roles maps each used field placeholder to one field group. The local compiler binds a placeholder to an available field in that group. All field groups except price (price units), volume (shares) and amount (price times shares) are treated as dimensionless by this grammar. Use matching units for add, sub, min, max. Allowed operators: abs, sign, reverse, log, add, sub, mul, div, max, min, ts_mean, ts_std, ts_var, delay, delta, ts_corr, ts_covariance, ts_rank. Unary abs/sign/reverse/log take one expression, binary arithmetic takes two expressions. ts_mean/ts_std/ts_var/delay/delta/ts_rank take (expression, window); ts_corr/ts_covariance take (left,right,window). Windows may be integer 1, 5, 10, 20, 40 or placeholders ws (short) and wl (long), only in the final argument of rolling operations. Constants are -1,-0.5,0,0.5,1,2. Abstract programs use function-call notation and at most 15 tree nodes before anchor expansion. No code, additional operators, field names, or literal future observations. For kind seed, use at least one role and no anchor; applies_to must be []. For kind edit, include the entire current subexpression as anchor, possibly repeated, and specify applies_to as semantic field groups, or ['any'] when generally applicable. The natural-language intent must describe the actual transformation accurately. An item is {kind, family, intent, template, roles, applies_to}. Return {\"guides\":[...]} only.",
+  "system": "You translate economic hypotheses and editing instructions into abstract typed program plans. Bind semantic roles to placeholders, never use security observations, prices, future returns, actual security codes, or proprietary data. Return JSON.",
+  "model": "deepseek-flash",
+  "request_id": "d0c7e5fa-ba7c-489a-bf15-9c1807d3cb86",
+  "usage": {
+    "prompt_tokens": 597,
+    "completion_tokens": 849,
+    "total_tokens": 1446,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "prompt_cache_hit_tokens": 0,
+    "prompt_cache_miss_tokens": 597
+  },
+  "finish_reason": "stop",
+  "result": {
+    "guides": [
+      {
+        "kind": "seed",
+        "family": "volume",
+        "intent": "Test whether abnormal trading activity relative to its own recent baseline predicts subsequent price-volume co-movement.",
+        "template": "ts_corr(delta(log(x),ws),ts_rank(y,wl),wl)",
+        "roles": {
+          "x": "activity",
+          "y": "volume"
+        },
+        "applies_to": []
+      },
+      {
+        "kind": "seed",
+        "family": "volume",
+        "intent": "Test whether a surprise in activity relative to its rolling dispersion is associated with directional price movement.",
+        "template": "mul(sign(delta(x,ws)),ts_rank(div(sub(x,ts_mean(x,wl)),ts_std(x,wl)),wl))",
+        "roles": {
+          "x": "activity"
+        },
+        "applies_to": []
+      },
+      {
+        "kind": "seed",
+        "family": "volume",
+        "intent": "Test whether volume-weighted return strength amplifies the relationship between activity surprises and price range.",
+        "template": "ts_covariance(mul(delta(x,ws),y),z,wl)",
+        "roles": {
+          "x": "activity",
+          "y": "return",
+          "z": "range"
+        },
+        "applies_to": []
+      },
+      {
+        "kind": "seed",
+        "family": "volume",
+        "intent": "Test whether unusually high activity relative to amount traded signals a reversal in returns.",
+        "template": "mul(reverse(ts_rank(div(x,ts_mean(y,wl)),ws)),delta(z,ws))",
+        "roles": {
+          "x": "volume",
+          "y": "amount",
+          "z": "return"
+        },
+        "applies_to": []
+      },
+      {
+        "kind": "seed",
+        "family": "volume",
+        "intent": "Test whether the interaction of activity surprise and liquidity conditions predicts future price-volume correlation.",
+        "template": "ts_corr(mul(delta(x,ws),ts_rank(y,wl)),z,wl)",
+        "roles": {
+          "x": "activity",
+          "y": "liquidity",
+          "z": "volume"
+        },
+        "applies_to": []
+      },
+      {
+        "kind": "seed",
+        "family": "volume",
+        "intent": "Test whether volume shocks relative to their volatility are followed by range expansion.",
+        "template": "mul(ts_rank(div(delta(x,ws),ts_std(x,wl)),wl),delta(y,ws))",
+        "roles": {
+          "x": "volume",
+          "y": "range"
+        },
+        "applies_to": []
+      },
+      {
+        "kind": "seed",
+        "family": "volume",
+        "intent": "Test whether activity surprises conditioned on valuation levels predict return-volume co-movement.",
+        "template": "ts_covariance(div(delta(x,ws),ts_std(x,wl)),mul(y,z),wl)",
+        "roles": {
+          "x": "activity",
+          "y": "valuation",
+          "z": "return"
+        },
+        "applies_to": []
+      },
+      {
+        "kind": "seed",
+        "family": "volume",
+        "intent": "Test whether the asymmetry between short and long activity baselines predicts price-volume divergence.",
+        "template": "sub(ts_rank(div(x,ts_mean(x,ws)),wl),ts_rank(div(x,ts_mean(x,wl)),ws))",
+        "roles": {
+          "x": "activity"
+        },
+        "applies_to": []
+      },
+      {
+        "kind": "edit",
+        "family": "volume",
+        "intent": "Replace a raw activity level with its standardized surprise relative to a long rolling baseline.",
+        "template": "div(sub(x,ts_mean(x,wl)),ts_std(x,wl))",
+        "roles": {
+          "x": "activity"
+        },
+        "applies_to": [
+          "activity",
+          "volume",
+          "amount"
+        ]
+      },
+      {
+        "kind": "edit",
+        "family": "volume",
+        "intent": "Convert a level-based activity expression into a short-horizon change to capture activity surprises.",
+        "template": "delta(x,ws)",
+        "roles": {
+          "x": "activity"
+        },
+        "applies_to": [
+          "activity",
+          "volume",
+          "amount"
+        ]
+      },
+      {
+        "kind": "edit",
+        "family": "volume",
+        "intent": "Replace a raw volume expression with its cross-sectional rolling rank to make the signal scale-free.",
+        "template": "ts_rank(x,wl)",
+        "roles": {
+          "x": "volume"
+        },
+        "applies_to": [
+          "volume",
+          "amount",
+          "activity"
+        ]
+      },
+      {
+        "kind": "edit",
+        "family": "volume",
+        "intent": "Replace a direct price-volume interaction with a rolling correlation to capture time-varying co-movement.",
+        "template": "ts_corr(x,y,wl)",
+        "roles": {
+          "x": "return",
+          "y": "volume"
+        },
+        "applies_to": [
+          "return",
+          "volume",
+          "activity",
+          "amount"
+        ]
+      }
+    ]
+  }
+}

@@ -39,6 +39,12 @@ class ImprovedGenerator(CalibratedGenerator):
         mode = config["lower"]["proposal_mode"]
         if mode == "native":
             return
+        if mode == "language":
+            from language_guidance import attach_language_menu, read_guides
+            attach_language_menu(self.policy.editor, read_guides(config["lower"]["proposal_library"]),
+                                 config["lower"]["menu_size"],
+                                 conditioned=config["lower"].get("language_conditioned", True))
+            return
         if mode in {"deepseek", "targeted"}:
             records = read_json(Path(config["lower"]["proposal_library"]))
             formulas = [Node.from_dict(row["ast"]) for row in records]

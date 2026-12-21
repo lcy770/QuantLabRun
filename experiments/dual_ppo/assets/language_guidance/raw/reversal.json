@@ -1,0 +1,179 @@
+{
+  "prompt": "Develop language-guided plans for the research topic reversal: short-term dislocation and return to recent reference levels. Return exactly 8 seed plans and 4 edit plans, all family='reversal'. Each seed plan should have a distinct abstract operator structure. Give most seed plans two different semantic field slots and both short and long window slots where sensible, so valid fields and windows can be instantiated locally in many ways. Use different economic mechanisms rather than only changing numeric windows. Edit plans must have different transformations and contextual applicability. Use at most three named field slots per plan. Avoid constants or identities that make the signal trivial. Describe the hypothesis or intended edit in one short sentence. Allowed semantic field groups: price, return, range, activity, volume, amount, valuation, profitability, balance, cashflow, size, accounts, liquidity. Use placeholders x, y, z only; roles maps each used field placeholder to one field group. The local compiler binds a placeholder to an available field in that group. All field groups except price (price units), volume (shares) and amount (price times shares) are treated as dimensionless by this grammar. Use matching units for add, sub, min, max. Allowed operators: abs, sign, reverse, log, add, sub, mul, div, max, min, ts_mean, ts_std, ts_var, delay, delta, ts_corr, ts_covariance, ts_rank. Unary abs/sign/reverse/log take one expression, binary arithmetic takes two expressions. ts_mean/ts_std/ts_var/delay/delta/ts_rank take (expression, window); ts_corr/ts_covariance take (left,right,window). Windows may be integer 1, 5, 10, 20, 40 or placeholders ws (short) and wl (long), only in the final argument of rolling operations. Constants are -1,-0.5,0,0.5,1,2. Abstract programs use function-call notation and at most 15 tree nodes before anchor expansion. No code, additional operators, field names, or literal future observations. For kind seed, use at least one role and no anchor; applies_to must be []. For kind edit, include the entire current subexpression as anchor, possibly repeated, and specify applies_to as semantic field groups, or ['any'] when generally applicable. The natural-language intent must describe the actual transformation accurately. An item is {kind, family, intent, template, roles, applies_to}. Return {\"guides\":[...]} only.",
+  "system": "You translate economic hypotheses and editing instructions into abstract typed program plans. Bind semantic roles to placeholders, never use security observations, prices, future returns, actual security codes, or proprietary data. Return JSON.",
+  "model": "deepseek-flash",
+  "request_id": "4046022c-b8af-4600-823b-5dc4203970e9",
+  "usage": {
+    "prompt_tokens": 598,
+    "completion_tokens": 961,
+    "total_tokens": 1559,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "prompt_cache_hit_tokens": 0,
+    "prompt_cache_miss_tokens": 598
+  },
+  "finish_reason": "stop",
+  "result": {
+    "guides": [
+      {
+        "kind": "seed",
+        "family": "reversal",
+        "intent": "Hypothesize that a short-term dislocation below a recent reference level reverses toward that level when recent activity confirms the move.",
+        "template": "reverse(ts_rank(sub(x,ts_mean(x,ws)),wl))",
+        "roles": {
+          "x": "price"
+        },
+        "applies_to": []
+      },
+      {
+        "kind": "seed",
+        "family": "reversal",
+        "intent": "Hypothesize that an unusually large short-window return relative to its longer-window volatility reverses over the long window.",
+        "template": "reverse(div(delta(x,ws),ts_std(delta(x,ws),wl)))",
+        "roles": {
+          "x": "return"
+        },
+        "applies_to": []
+      },
+      {
+        "kind": "seed",
+        "family": "reversal",
+        "intent": "Hypothesize that a price dislocation from its recent mean reverses more strongly when volume is elevated relative to its long-run level.",
+        "template": "mul(reverse(sub(x,ts_mean(x,ws))),ts_rank(y,wl))",
+        "roles": {
+          "x": "price",
+          "y": "volume"
+        },
+        "applies_to": []
+      },
+      {
+        "kind": "seed",
+        "family": "reversal",
+        "intent": "Hypothesize that a short-term range expansion beyond its recent reference reverses when trading activity is unusually high.",
+        "template": "reverse(mul(sub(ts_std(x,ws),ts_mean(ts_std(x,ws),wl)),ts_rank(y,ws)))",
+        "roles": {
+          "x": "range",
+          "y": "activity"
+        },
+        "applies_to": []
+      },
+      {
+        "kind": "seed",
+        "family": "reversal",
+        "intent": "Hypothesize that a valuation dislocation from its recent mean reverses when profitability is stable relative to its long-window variation.",
+        "template": "mul(reverse(sub(x,ts_mean(x,ws))),reverse(ts_std(y,wl)))",
+        "roles": {
+          "x": "valuation",
+          "y": "profitability"
+        },
+        "applies_to": []
+      },
+      {
+        "kind": "seed",
+        "family": "reversal",
+        "intent": "Hypothesize that a liquidity dislocation from its recent reference reverses when balance-sheet strength is high relative to its long-window level.",
+        "template": "mul(reverse(sub(x,ts_mean(x,ws))),ts_rank(y,wl))",
+        "roles": {
+          "x": "liquidity",
+          "y": "balance"
+        },
+        "applies_to": []
+      },
+      {
+        "kind": "seed",
+        "family": "reversal",
+        "intent": "Hypothesize that a cashflow dislocation from its recent mean reverses when size is stable over the long window.",
+        "template": "reverse(mul(sub(x,ts_mean(x,ws)),reverse(ts_std(y,wl))))",
+        "roles": {
+          "x": "cashflow",
+          "y": "size"
+        },
+        "applies_to": []
+      },
+      {
+        "kind": "seed",
+        "family": "reversal",
+        "intent": "Hypothesize that a short-term return dislocation reverses when its correlation with amount is unusually low over the long window.",
+        "template": "mul(reverse(sub(x,ts_mean(x,ws))),reverse(ts_corr(x,y,wl)))",
+        "roles": {
+          "x": "return",
+          "y": "amount"
+        },
+        "applies_to": []
+      },
+      {
+        "kind": "edit",
+        "family": "reversal",
+        "intent": "Replace a raw dislocation term with its negative so the plan expresses reversal rather than continuation.",
+        "template": "reverse(sub(x,ts_mean(x,ws)))",
+        "roles": {
+          "x": "price"
+        },
+        "applies_to": [
+          "price",
+          "return",
+          "range",
+          "valuation",
+          "liquidity"
+        ]
+      },
+      {
+        "kind": "edit",
+        "family": "reversal",
+        "intent": "Normalize a dislocation by its long-window dispersion so the reversal signal is scale-free.",
+        "template": "div(sub(x,ts_mean(x,ws)),ts_std(x,wl))",
+        "roles": {
+          "x": "price"
+        },
+        "applies_to": [
+          "price",
+          "return",
+          "range",
+          "valuation",
+          "liquidity"
+        ]
+      },
+      {
+        "kind": "edit",
+        "family": "reversal",
+        "intent": "Gate a reversal dislocation by a short-window rank of a confirming field to emphasize locally extreme reversals.",
+        "template": "mul(reverse(sub(x,ts_mean(x,ws))),ts_rank(y,ws))",
+        "roles": {
+          "x": "price",
+          "y": "volume"
+        },
+        "applies_to": [
+          "price",
+          "return",
+          "range",
+          "valuation",
+          "liquidity",
+          "activity",
+          "volume",
+          "amount"
+        ]
+      },
+      {
+        "kind": "edit",
+        "family": "reversal",
+        "intent": "Dampen a reversal dislocation by long-window volatility of a confirming field so unstable contexts receive smaller weight.",
+        "template": "div(reverse(sub(x,ts_mean(x,ws))),add(1,ts_std(y,wl)))",
+        "roles": {
+          "x": "price",
+          "y": "activity"
+        },
+        "applies_to": [
+          "price",
+          "return",
+          "range",
+          "valuation",
+          "liquidity",
+          "activity",
+          "volume",
+          "amount"
+        ]
+      }
+    ]
+  }
+}

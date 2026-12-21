@@ -1,0 +1,314 @@
+[
+  {
+    "case_id": "01a",
+    "family": "momentum",
+    "kind": "seed",
+    "slots": {
+      "x": "return"
+    },
+    "intent": "Subtract the twenty-session average of the return series x from its five-session average.",
+    "reference": "sub(ts_mean(x,5),ts_mean(x,20))"
+  },
+  {
+    "case_id": "01b",
+    "family": "momentum",
+    "kind": "seed",
+    "slots": {
+      "x": "return"
+    },
+    "intent": "Measure the short-versus-long return trend, using mean x for five days less mean x for twenty days.",
+    "reference": "sub(ts_mean(x,5),ts_mean(x,20))"
+  },
+  {
+    "case_id": "02a",
+    "family": "reversal",
+    "kind": "seed",
+    "slots": {
+      "x": "return"
+    },
+    "intent": "Compute the ten-session mean of return x minus the current return x.",
+    "reference": "sub(ts_mean(x,10),x)"
+  },
+  {
+    "case_id": "02b",
+    "family": "reversal",
+    "kind": "seed",
+    "slots": {
+      "x": "return"
+    },
+    "intent": "Take the amount by which today's x falls below its recent ten-day average.",
+    "reference": "sub(ts_mean(x,10),x)"
+  },
+  {
+    "case_id": "03a",
+    "family": "volatility",
+    "kind": "seed",
+    "slots": {
+      "x": "return"
+    },
+    "intent": "Normalize return x by its rolling twenty-session standard deviation.",
+    "reference": "div(x,ts_std(x,20))"
+  },
+  {
+    "case_id": "03b",
+    "family": "volatility",
+    "kind": "seed",
+    "slots": {
+      "x": "return"
+    },
+    "intent": "Divide the present observation of x by its volatility measured over twenty trading days.",
+    "reference": "div(x,ts_std(x,20))"
+  },
+  {
+    "case_id": "04a",
+    "family": "volume",
+    "kind": "seed",
+    "slots": {
+      "x": "return",
+      "y": "activity"
+    },
+    "intent": "Compute the rolling Pearson correlation of return x and activity y over twenty sessions.",
+    "reference": "ts_corr(x,y,20)"
+  },
+  {
+    "case_id": "04b",
+    "family": "volume",
+    "kind": "seed",
+    "slots": {
+      "x": "return",
+      "y": "activity"
+    },
+    "intent": "Measure the twenty-day contemporaneous co-movement of x and y using a correlation coefficient.",
+    "reference": "ts_corr(x,y,20)"
+  },
+  {
+    "case_id": "05a",
+    "family": "intraday",
+    "kind": "seed",
+    "slots": {
+      "x": "range"
+    },
+    "intent": "Return the rank of today's intraday range x within its last ten sessions.",
+    "reference": "ts_rank(x,10)"
+  },
+  {
+    "case_id": "05b",
+    "family": "intraday",
+    "kind": "seed",
+    "slots": {
+      "x": "range"
+    },
+    "intent": "Use a ten-day time-series rank of the current range observation x.",
+    "reference": "ts_rank(x,10)"
+  },
+  {
+    "case_id": "06a",
+    "family": "valuation",
+    "kind": "seed",
+    "slots": {
+      "x": "valuation",
+      "y": "profitability"
+    },
+    "intent": "Multiply the valuation measure x by profitability measure y.",
+    "reference": "mul(x,y)"
+  },
+  {
+    "case_id": "06b",
+    "family": "valuation",
+    "kind": "seed",
+    "slots": {
+      "x": "valuation",
+      "y": "profitability"
+    },
+    "intent": "Form the product of the value indicator x and the profitability indicator y.",
+    "reference": "mul(x,y)"
+  },
+  {
+    "case_id": "07a",
+    "family": "financial_quality",
+    "kind": "seed",
+    "slots": {
+      "x": "balance",
+      "y": "profitability"
+    },
+    "intent": "Take the absolute difference between balance indicator x and profitability y.",
+    "reference": "abs(sub(x,y))"
+  },
+  {
+    "case_id": "07b",
+    "family": "financial_quality",
+    "kind": "seed",
+    "slots": {
+      "x": "balance",
+      "y": "profitability"
+    },
+    "intent": "Measure the unsigned gap separating the balance and earnings-quality signals x and y.",
+    "reference": "abs(sub(x,y))"
+  },
+  {
+    "case_id": "08a",
+    "family": "cashflow",
+    "kind": "seed",
+    "slots": {
+      "x": "cashflow",
+      "y": "balance"
+    },
+    "intent": "Divide cash-flow indicator x by the larger of the absolute balance indicator y and 0.5.",
+    "reference": "div(x,max(abs(y),0.5))"
+  },
+  {
+    "case_id": "08b",
+    "family": "cashflow",
+    "kind": "seed",
+    "slots": {
+      "x": "cashflow",
+      "y": "balance"
+    },
+    "intent": "Scale x by a denominator given by |y| with a lower bound of one half.",
+    "reference": "div(x,max(abs(y),0.5))"
+  },
+  {
+    "case_id": "09a",
+    "family": "momentum",
+    "kind": "edit",
+    "slots": {},
+    "intent": "Replace anchor with its five-session average minus its twenty-session average.",
+    "reference": "sub(ts_mean(anchor,5),ts_mean(anchor,20))"
+  },
+  {
+    "case_id": "09b",
+    "family": "momentum",
+    "kind": "edit",
+    "slots": {},
+    "intent": "Compare the short and long averages of the existing signal, subtracting the twenty-day average from the five-day average.",
+    "reference": "sub(ts_mean(anchor,5),ts_mean(anchor,20))"
+  },
+  {
+    "case_id": "10a",
+    "family": "reversal",
+    "kind": "edit",
+    "slots": {},
+    "intent": "Subtract the current anchor from its ten-session moving average.",
+    "reference": "sub(ts_mean(anchor,10),anchor)"
+  },
+  {
+    "case_id": "10b",
+    "family": "reversal",
+    "kind": "edit",
+    "slots": {},
+    "intent": "Replace the existing signal with the distance below its ten-day mean.",
+    "reference": "sub(ts_mean(anchor,10),anchor)"
+  },
+  {
+    "case_id": "11a",
+    "family": "volatility",
+    "kind": "edit",
+    "slots": {},
+    "intent": "Divide anchor by its twenty-session standard deviation floored at 0.5.",
+    "reference": "div(anchor,max(ts_std(anchor,20),0.5))"
+  },
+  {
+    "case_id": "11b",
+    "family": "volatility",
+    "kind": "edit",
+    "slots": {},
+    "intent": "Risk-adjust the existing signal using max of its twenty-day rolling standard deviation and one half as denominator.",
+    "reference": "div(anchor,max(ts_std(anchor,20),0.5))"
+  },
+  {
+    "case_id": "12a",
+    "family": "liquidity",
+    "kind": "edit",
+    "slots": {
+      "x": "activity"
+    },
+    "intent": "Multiply anchor by the five-session moving average of activity x.",
+    "reference": "mul(anchor,ts_mean(x,5))"
+  },
+  {
+    "case_id": "12b",
+    "family": "liquidity",
+    "kind": "edit",
+    "slots": {
+      "x": "activity"
+    },
+    "intent": "Weight the existing subexpression by mean recent trading activity x over five days.",
+    "reference": "mul(anchor,ts_mean(x,5))"
+  },
+  {
+    "case_id": "13a",
+    "family": "interaction",
+    "kind": "edit",
+    "slots": {
+      "x": "return"
+    },
+    "intent": "Calculate the twenty-session rolling Pearson correlation of anchor with return x.",
+    "reference": "ts_corr(anchor,x,20)"
+  },
+  {
+    "case_id": "13b",
+    "family": "interaction",
+    "kind": "edit",
+    "slots": {
+      "x": "return"
+    },
+    "intent": "Replace the existing signal by its rolling twenty-day correlation coefficient against x.",
+    "reference": "ts_corr(anchor,x,20)"
+  },
+  {
+    "case_id": "14a",
+    "family": "size",
+    "kind": "edit",
+    "slots": {
+      "x": "size"
+    },
+    "intent": "Divide anchor by the greater of absolute size x and 0.5.",
+    "reference": "div(anchor,max(abs(x),0.5))"
+  },
+  {
+    "case_id": "14b",
+    "family": "size",
+    "kind": "edit",
+    "slots": {
+      "x": "size"
+    },
+    "intent": "Dampen the current expression with a denominator of absolute x, lower bounded by one half.",
+    "reference": "div(anchor,max(abs(x),0.5))"
+  },
+  {
+    "case_id": "15a",
+    "family": "cashflow",
+    "kind": "edit",
+    "slots": {
+      "x": "cashflow"
+    },
+    "intent": "Add cash flow x minus its ten-session average to anchor.",
+    "reference": "add(anchor,sub(x,ts_mean(x,10)))"
+  },
+  {
+    "case_id": "15b",
+    "family": "cashflow",
+    "kind": "edit",
+    "slots": {
+      "x": "cashflow"
+    },
+    "intent": "Adjust the existing signal by the deviation of current cash-flow x from its ten-day mean.",
+    "reference": "add(anchor,sub(x,ts_mean(x,10)))"
+  },
+  {
+    "case_id": "16a",
+    "family": "intraday",
+    "kind": "edit",
+    "slots": {},
+    "intent": "Replace anchor with its ten-session time-series rank minus 0.5.",
+    "reference": "sub(ts_rank(anchor,10),0.5)"
+  },
+  {
+    "case_id": "16b",
+    "family": "intraday",
+    "kind": "edit",
+    "slots": {},
+    "intent": "Center the existing signal's rank among the most recent ten observations at one half.",
+    "reference": "sub(ts_rank(anchor,10),0.5)"
+  }
+]

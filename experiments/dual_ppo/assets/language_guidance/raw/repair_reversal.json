@@ -1,0 +1,65 @@
+{
+  "prompt": "Translate 4 distinct contextual editing intentions for reversal: short-term dislocation and return to recent reference levels into reusable abstract plans. Every output must be kind='edit' and include the literal identifier anchor inside its template. anchor represents the entire selected input subexpression, is NOT a field slot, and is NEVER listed in roles. For example template='sub(anchor,ts_mean(anchor,wl))', roles={}, applies_to=['return']; or template='mul(anchor,ts_rank(x,ws))', roles={'x':'activity'}, applies_to=['return','price']. Use these only as format illustrations; write different transformations specific to the requested economic family. Vary operators and context. Use x, y, z only for new fields. Allowed semantic field groups: price, return, range, activity, volume, amount, valuation, profitability, balance, cashflow, size, accounts, liquidity. Use placeholders x, y, z only; roles maps each used field placeholder to one field group. The local compiler binds a placeholder to an available field in that group. All field groups except price (price units), volume (shares) and amount (price times shares) are treated as dimensionless by this grammar. Use matching units for add, sub, min, max. Allowed operators: abs, sign, reverse, log, add, sub, mul, div, max, min, ts_mean, ts_std, ts_var, delay, delta, ts_corr, ts_covariance, ts_rank. Unary abs/sign/reverse/log take one expression, binary arithmetic takes two expressions. ts_mean/ts_std/ts_var/delay/delta/ts_rank take (expression, window); ts_corr/ts_covariance take (left,right,window). Windows may be integer 1, 5, 10, 20, 40 or placeholders ws (short) and wl (long), only in the final argument of rolling operations. Constants are -1,-0.5,0,0.5,1,2. Abstract programs use function-call notation and at most 15 tree nodes before anchor expansion. No code, additional operators, field names, or literal future observations. For kind seed, use at least one role and no anchor; applies_to must be []. For kind edit, include the entire current subexpression as anchor, possibly repeated, and specify applies_to as semantic field groups, or ['any'] when generally applicable. The natural-language intent must describe the actual transformation accurately. An item is {kind, family, intent, template, roles, applies_to}. Return {\"guides\":[...]} only.",
+  "system": "You translate economic hypotheses and editing instructions into abstract typed program plans. Bind semantic roles to placeholders, never use security observations, prices, future returns, actual security codes, or proprietary data. Return JSON.",
+  "model": "deepseek-flash",
+  "request_id": "c68b8449-670d-42a1-aa8c-7ce9d34a468d",
+  "usage": {
+    "prompt_tokens": 615,
+    "completion_tokens": 328,
+    "total_tokens": 943,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "prompt_cache_hit_tokens": 0,
+    "prompt_cache_miss_tokens": 615
+  },
+  "finish_reason": "stop",
+  "result": {
+    "guides": [
+      {
+        "kind": "edit",
+        "family": "reversal",
+        "intent": "Measure how far the selected expression has moved from its recent short-window average, then reverse the sign so positive values indicate a dislocation below the recent reference level.",
+        "template": "reverse(sub(anchor,ts_mean(anchor,ws)))",
+        "roles": {},
+        "applies_to": [
+          "return",
+          "price"
+        ]
+      },
+      {
+        "kind": "edit",
+        "family": "reversal",
+        "intent": "Normalize the selected expression's deviation from its short-window mean by its short-window dispersion, then reverse the sign to emphasize mean-reverting dislocations.",
+        "template": "reverse(div(sub(anchor,ts_mean(anchor,ws)),ts_std(anchor,ws)))",
+        "roles": {},
+        "applies_to": [
+          "return",
+          "price"
+        ]
+      },
+      {
+        "kind": "edit",
+        "family": "reversal",
+        "intent": "Compare the selected expression with a longer reference average and reverse the difference, scaled by the longer-window dispersion, to capture return toward a recent reference level.",
+        "template": "reverse(div(sub(anchor,ts_mean(anchor,wl)),ts_std(anchor,wl)))",
+        "roles": {},
+        "applies_to": [
+          "return",
+          "price"
+        ]
+      },
+      {
+        "kind": "edit",
+        "family": "reversal",
+        "intent": "Rank the selected expression's short-window dislocation against a longer-window context, then reverse the rank so high values correspond to larger downward dislocations from the reference level.",
+        "template": "reverse(ts_rank(sub(anchor,ts_mean(anchor,ws)),wl))",
+        "roles": {},
+        "applies_to": [
+          "return",
+          "price"
+        ]
+      }
+    ]
+  }
+}

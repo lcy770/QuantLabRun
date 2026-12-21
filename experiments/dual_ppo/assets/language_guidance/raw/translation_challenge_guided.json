@@ -1,0 +1,323 @@
+{
+  "prompt": "Translate each instruction literally into a structured plan using the supplied slots. Use the same case_id, family, kind and natural-language intent. Copy the specified slot roles, and for edits set applies_to=['any']. Honor exact numeric windows in each request. Allowed semantic field groups: price, return, range, activity, volume, amount, valuation, profitability, balance, cashflow, size, accounts, liquidity. Use placeholders x, y, z only; roles maps each used field placeholder to one field group. The local compiler binds a placeholder to an available field in that group. All field groups except price (price units), volume (shares) and amount (price times shares) are treated as dimensionless by this grammar. Use matching units for add, sub, min, max. Allowed operators: abs, sign, reverse, log, add, sub, mul, div, max, min, ts_mean, ts_std, ts_var, delay, delta, ts_corr, ts_covariance, ts_rank. Unary abs/sign/reverse/log take one expression, binary arithmetic takes two expressions. ts_mean/ts_std/ts_var/delay/delta/ts_rank take (expression, window); ts_corr/ts_covariance take (left,right,window). Windows may be integer 1, 5, 10, 20, 40 or placeholders ws (short) and wl (long), only in the final argument of rolling operations. Constants are -1,-0.5,0,0.5,1,2. Abstract programs use function-call notation and at most 15 tree nodes before anchor expansion. No code, additional operators, field names, or literal future observations. For kind seed, use at least one role and no anchor; applies_to must be []. For kind edit, include the entire current subexpression as anchor, possibly repeated, and specify applies_to as semantic field groups, or ['any'] when generally applicable. The natural-language intent must describe the actual transformation accurately. An item is {kind, family, intent, template, roles, applies_to}. Return {\"programs\":[{case_id,kind,family,intent,template,roles,applies_to},...]}. [{\"case_id\": \"17a\", \"family\": \"momentum\", \"kind\": \"seed\", \"slots\": {\"x\": \"return\"}, \"intent\": \"Take the five-day mean return x less its twenty-day mean, and divide by the twenty-day standard deviation of x with a floor of 0.5.\"}, {\"case_id\": \"17b\", \"family\": \"momentum\", \"kind\": \"seed\", \"slots\": {\"x\": \"return\"}, \"intent\": \"Risk-adjust the difference of the short and long mean returns: short is five sessions, long is twenty, and the divisor is max of twenty-session volatility of x and one half.\"}, {\"case_id\": \"18a\", \"family\": \"reversal\", \"kind\": \"seed\", \"slots\": {\"x\": \"return\", \"y\": \"activity\"}, \"intent\": \"Negate the five-session change in x, then multiply it by 0.5 plus the time-series rank of activity y over twenty sessions.\"}, {\"case_id\": \"18b\", \"family\": \"reversal\", \"kind\": \"seed\", \"slots\": {\"x\": \"return\", \"y\": \"activity\"}, \"intent\": \"Weight the opposite of the five-day change of return x by the sum of one half and the twenty-day rolling rank of y.\"}, {\"case_id\": \"19a\", \"family\": \"interaction\", \"kind\": \"seed\", \"slots\": {\"x\": \"return\", \"y\": \"activity\"}, \"intent\": \"Subtract the long twenty-day rolling correlation of x and y from their short five-day rolling correlation.\"}, {\"case_id\": \"19b\", \"family\": \"interaction\", \"kind\": \"seed\", \"slots\": {\"x\": \"return\", \"y\": \"activity\"}, \"intent\": \"Measure whether recent co-movement is greater than the longer-term co-movement: use a five-session correlation minus a twenty-session correlation.\"}, {\"case_id\": \"20a\", \"family\": \"volume\", \"kind\": \"seed\", \"slots\": {\"x\": \"return\", \"y\": \"activity\"}, \"intent\": \"Multiply the five-minus-twenty session mean difference of x by the ten-day time-series rank of y minus 0.5.\"}, {\"case_id\": \"20b\", \"family\": \"volume\", \"kind\": \"seed\", \"slots\": {\"x\": \"return\", \"y\": \"activity\"}, \"intent\": \"Form a product of two centered signals: the short less long averages of return x (five and twenty), and y's ten-session rolling rank centered by subtracting one half.\"}, {\"case_id\": \"21a\", \"family\": \"financial_quality\", \"kind\": \"seed\", \"slots\": {\"x\": \"balance\", \"y\": \"profitability\", \"z\": \"valuation\"}, \"intent\": \"Take the balance indicator x less profitability y, scale it by the larger of the absolute valuation indicator z and 0.5.\"}, {\"case_id\": \"21b\", \"family\": \"financial_quality\", \"kind\": \"seed\", \"slots\": {\"x\": \"balance\", \"y\": \"profitability\", \"z\": \"valuation\"}, \"intent\": \"Normalize the signed gap x minus y using a floor of one half on the absolute value of z.\"}, {\"case_id\": \"22a\", \"family\": \"valuation\", \"kind\": \"seed\", \"slots\": {\"x\": \"valuation\", \"y\": \"profitability\"}, \"intent\": \"Divide the twenty-day mean of x by the maximum of the ten-day standard deviation of y and 0.5, then subtract one.\"}, {\"case_id\": \"22b\", \"family\": \"valuation\", \"kind\": \"seed\", \"slots\": {\"x\": \"valuation\", \"y\": \"profitability\"}, \"intent\": \"First ratio the long-window value average to a floored short-window profitability dispersion, then center the ratio at one; the windows are twenty and ten sessions.\"}, {\"case_id\": \"23a\", \"family\": \"interaction\", \"kind\": \"edit\", \"slots\": {\"x\": \"activity\", \"y\": \"valuation\"}, \"intent\": \"Multiply anchor by the ten-day rolling rank of trading activity x minus the twenty-day rolling rank of valuation y.\"}, {\"case_id\": \"23b\", \"family\": \"interaction\", \"kind\": \"edit\", \"slots\": {\"x\": \"activity\", \"y\": \"valuation\"}, \"intent\": \"Use the difference between activity's ten-session rank and valuation's twenty-session rank as a weight on the existing anchor expression.\"}, {\"case_id\": \"24a\", \"family\": \"volatility\", \"kind\": \"edit\", \"slots\": {}, \"intent\": \"Subtract the ten-day mean from anchor, then divide the deviation by its twenty-day standard deviation floored at 0.5, where the deviation is normalized using anchor's own standard deviation.\"}, {\"case_id\": \"24b\", \"family\": \"volatility\", \"kind\": \"edit\", \"slots\": {}, \"intent\": \"Standardize the existing signal relative to its ten-session mean, with max of anchor's twenty-session volatility and one half as the divisor.\"}, {\"case_id\": \"25a\", \"family\": \"cashflow\", \"kind\": \"edit\", \"slots\": {\"x\": \"cashflow\", \"y\": \"balance\"}, \"intent\": \"Add one half times the difference of cash-flow x and balance y to the five-day average of anchor.\"}, {\"case_id\": \"25b\", \"family\": \"cashflow\", \"kind\": \"edit\", \"slots\": {\"x\": \"cashflow\", \"y\": \"balance\"}, \"intent\": \"Smooth the current signal over five sessions and add the signed x-minus-y gap multiplied by 0.5.\"}, {\"case_id\": \"26a\", \"family\": \"interaction\", \"kind\": \"edit\", \"slots\": {\"x\": \"return\", \"y\": \"activity\"}, \"intent\": \"Multiply the twenty-day rank of anchor by the negative of the ten-day rolling correlation between x and y.\"}, {\"case_id\": \"26b\", \"family\": \"interaction\", \"kind\": \"edit\", \"slots\": {\"x\": \"return\", \"y\": \"activity\"}, \"intent\": \"Use reversed short-horizon co-movement of x and y to weight the existing signal's twenty-session time-series rank. The correlation window is ten sessions.\"}, {\"case_id\": \"27a\", \"family\": \"size\", \"kind\": \"edit\", \"slots\": {\"x\": \"size\"}, \"intent\": \"Divide anchor by the maximum of 0.5 and the absolute difference between the five-day and twenty-day moving averages of x.\"}, {\"case_id\": \"27b\", \"family\": \"size\", \"kind\": \"edit\", \"slots\": {\"x\": \"size\"}, \"intent\": \"Dampen the existing program using the unsigned short-minus-long average gap of size x (five versus twenty days), with a denominator floor of one half.\"}, {\"case_id\": \"28a\", \"family\": \"liquidity\", \"kind\": \"edit\", \"slots\": {\"x\": \"activity\"}, \"intent\": \"Subtract the product of the twenty-day rank of activity x and the twenty-day mean of anchor from the five-day mean of anchor.\"}, {\"case_id\": \"28b\", \"family\": \"liquidity\", \"kind\": \"edit\", \"slots\": {\"x\": \"activity\"}, \"intent\": \"Compare short-term smoothed anchor with its activity-weighted long-term average: five-day mean less twenty-day mean times the twenty-day rolling rank of x.\"}]",
+  "system": "You translate economic hypotheses and editing instructions into abstract typed program plans. Bind semantic roles to placeholders, never use security observations, prices, future returns, actual security codes, or proprietary data. Return JSON.",
+  "model": "deepseek-flash",
+  "request_id": "c379f7c7-85e3-41a3-b025-31ad584e9153",
+  "usage": {
+    "prompt_tokens": 2194,
+    "completion_tokens": 2783,
+    "total_tokens": 4977,
+    "prompt_tokens_details": {
+      "cached_tokens": 384
+    },
+    "prompt_cache_hit_tokens": 384,
+    "prompt_cache_miss_tokens": 1810
+  },
+  "finish_reason": "stop",
+  "result": {
+    "programs": [
+      {
+        "case_id": "17a",
+        "kind": "seed",
+        "family": "momentum",
+        "intent": "Take the five-day mean return x less its twenty-day mean, and divide by the twenty-day standard deviation of x with a floor of 0.5.",
+        "template": "div(sub(ts_mean(x, 5), ts_mean(x, 20)), max(ts_std(x, 20), 0.5))",
+        "roles": {
+          "x": "return"
+        },
+        "applies_to": []
+      },
+      {
+        "case_id": "17b",
+        "kind": "seed",
+        "family": "momentum",
+        "intent": "Risk-adjust the difference of the short and long mean returns: short is five sessions, long is twenty, and the divisor is max of twenty-session volatility of x and one half.",
+        "template": "div(sub(ts_mean(x, 5), ts_mean(x, 20)), max(ts_std(x, 20), 0.5))",
+        "roles": {
+          "x": "return"
+        },
+        "applies_to": []
+      },
+      {
+        "case_id": "18a",
+        "kind": "seed",
+        "family": "reversal",
+        "intent": "Negate the five-session change in x, then multiply it by 0.5 plus the time-series rank of activity y over twenty sessions.",
+        "template": "mul(reverse(delta(x, 5)), add(0.5, ts_rank(y, 20)))",
+        "roles": {
+          "x": "return",
+          "y": "activity"
+        },
+        "applies_to": []
+      },
+      {
+        "case_id": "18b",
+        "kind": "seed",
+        "family": "reversal",
+        "intent": "Weight the opposite of the five-day change of return x by the sum of one half and the twenty-day rolling rank of y.",
+        "template": "mul(reverse(delta(x, 5)), add(0.5, ts_rank(y, 20)))",
+        "roles": {
+          "x": "return",
+          "y": "activity"
+        },
+        "applies_to": []
+      },
+      {
+        "case_id": "19a",
+        "kind": "seed",
+        "family": "interaction",
+        "intent": "Subtract the long twenty-day rolling correlation of x and y from their short five-day rolling correlation.",
+        "template": "sub(ts_corr(x, y, 5), ts_corr(x, y, 20))",
+        "roles": {
+          "x": "return",
+          "y": "activity"
+        },
+        "applies_to": []
+      },
+      {
+        "case_id": "19b",
+        "kind": "seed",
+        "family": "interaction",
+        "intent": "Measure whether recent co-movement is greater than the longer-term co-movement: use a five-session correlation minus a twenty-session correlation.",
+        "template": "sub(ts_corr(x, y, 5), ts_corr(x, y, 20))",
+        "roles": {
+          "x": "return",
+          "y": "activity"
+        },
+        "applies_to": []
+      },
+      {
+        "case_id": "20a",
+        "kind": "seed",
+        "family": "volume",
+        "intent": "Multiply the five-minus-twenty session mean difference of x by the ten-day time-series rank of y minus 0.5.",
+        "template": "mul(sub(ts_mean(x, 5), ts_mean(x, 20)), sub(ts_rank(y, 10), 0.5))",
+        "roles": {
+          "x": "return",
+          "y": "activity"
+        },
+        "applies_to": []
+      },
+      {
+        "case_id": "20b",
+        "kind": "seed",
+        "family": "volume",
+        "intent": "Form a product of two centered signals: the short less long averages of return x (five and twenty), and y's ten-session rolling rank centered by subtracting one half.",
+        "template": "mul(sub(ts_mean(x, 5), ts_mean(x, 20)), sub(ts_rank(y, 10), 0.5))",
+        "roles": {
+          "x": "return",
+          "y": "activity"
+        },
+        "applies_to": []
+      },
+      {
+        "case_id": "21a",
+        "kind": "seed",
+        "family": "financial_quality",
+        "intent": "Take the balance indicator x less profitability y, scale it by the larger of the absolute valuation indicator z and 0.5.",
+        "template": "div(sub(x, y), max(abs(z), 0.5))",
+        "roles": {
+          "x": "balance",
+          "y": "profitability",
+          "z": "valuation"
+        },
+        "applies_to": []
+      },
+      {
+        "case_id": "21b",
+        "kind": "seed",
+        "family": "financial_quality",
+        "intent": "Normalize the signed gap x minus y using a floor of one half on the absolute value of z.",
+        "template": "div(sub(x, y), max(abs(z), 0.5))",
+        "roles": {
+          "x": "balance",
+          "y": "profitability",
+          "z": "valuation"
+        },
+        "applies_to": []
+      },
+      {
+        "case_id": "22a",
+        "kind": "seed",
+        "family": "valuation",
+        "intent": "Divide the twenty-day mean of x by the maximum of the ten-day standard deviation of y and 0.5, then subtract one.",
+        "template": "sub(div(ts_mean(x, 20), max(ts_std(y, 10), 0.5)), 1)",
+        "roles": {
+          "x": "valuation",
+          "y": "profitability"
+        },
+        "applies_to": []
+      },
+      {
+        "case_id": "22b",
+        "kind": "seed",
+        "family": "valuation",
+        "intent": "First ratio the long-window value average to a floored short-window profitability dispersion, then center the ratio at one; the windows are twenty and ten sessions.",
+        "template": "sub(div(ts_mean(x, 20), max(ts_std(y, 10), 0.5)), 1)",
+        "roles": {
+          "x": "valuation",
+          "y": "profitability"
+        },
+        "applies_to": []
+      },
+      {
+        "case_id": "23a",
+        "kind": "edit",
+        "family": "interaction",
+        "intent": "Multiply anchor by the ten-day rolling rank of trading activity x minus the twenty-day rolling rank of valuation y.",
+        "template": "mul(anchor, sub(ts_rank(x, 10), ts_rank(y, 20)))",
+        "roles": {
+          "x": "activity",
+          "y": "valuation"
+        },
+        "applies_to": [
+          "any"
+        ]
+      },
+      {
+        "case_id": "23b",
+        "kind": "edit",
+        "family": "interaction",
+        "intent": "Use the difference between activity's ten-session rank and valuation's twenty-session rank as a weight on the existing anchor expression.",
+        "template": "mul(anchor, sub(ts_rank(x, 10), ts_rank(y, 20)))",
+        "roles": {
+          "x": "activity",
+          "y": "valuation"
+        },
+        "applies_to": [
+          "any"
+        ]
+      },
+      {
+        "case_id": "24a",
+        "kind": "edit",
+        "family": "volatility",
+        "intent": "Subtract the ten-day mean from anchor, then divide the deviation by its twenty-day standard deviation floored at 0.5, where the deviation is normalized using anchor's own standard deviation.",
+        "template": "div(sub(anchor, ts_mean(anchor, 10)), max(ts_std(anchor, 20), 0.5))",
+        "roles": {},
+        "applies_to": [
+          "any"
+        ]
+      },
+      {
+        "case_id": "24b",
+        "kind": "edit",
+        "family": "volatility",
+        "intent": "Standardize the existing signal relative to its ten-session mean, with max of anchor's twenty-session volatility and one half as the divisor.",
+        "template": "div(sub(anchor, ts_mean(anchor, 10)), max(ts_std(anchor, 20), 0.5))",
+        "roles": {},
+        "applies_to": [
+          "any"
+        ]
+      },
+      {
+        "case_id": "25a",
+        "kind": "edit",
+        "family": "cashflow",
+        "intent": "Add one half times the difference of cash-flow x and balance y to the five-day average of anchor.",
+        "template": "add(ts_mean(anchor, 5), mul(0.5, sub(x, y)))",
+        "roles": {
+          "x": "cashflow",
+          "y": "balance"
+        },
+        "applies_to": [
+          "any"
+        ]
+      },
+      {
+        "case_id": "25b",
+        "kind": "edit",
+        "family": "cashflow",
+        "intent": "Smooth the current signal over five sessions and add the signed x-minus-y gap multiplied by 0.5.",
+        "template": "add(ts_mean(anchor, 5), mul(0.5, sub(x, y)))",
+        "roles": {
+          "x": "cashflow",
+          "y": "balance"
+        },
+        "applies_to": [
+          "any"
+        ]
+      },
+      {
+        "case_id": "26a",
+        "kind": "edit",
+        "family": "interaction",
+        "intent": "Multiply the twenty-day rank of anchor by the negative of the ten-day rolling correlation between x and y.",
+        "template": "mul(ts_rank(anchor, 20), reverse(ts_corr(x, y, 10)))",
+        "roles": {
+          "x": "return",
+          "y": "activity"
+        },
+        "applies_to": [
+          "any"
+        ]
+      },
+      {
+        "case_id": "26b",
+        "kind": "edit",
+        "family": "interaction",
+        "intent": "Use reversed short-horizon co-movement of x and y to weight the existing signal's twenty-session time-series rank. The correlation window is ten sessions.",
+        "template": "mul(ts_rank(anchor, 20), reverse(ts_corr(x, y, 10)))",
+        "roles": {
+          "x": "return",
+          "y": "activity"
+        },
+        "applies_to": [
+          "any"
+        ]
+      },
+      {
+        "case_id": "27a",
+        "kind": "edit",
+        "family": "size",
+        "intent": "Divide anchor by the maximum of 0.5 and the absolute difference between the five-day and twenty-day moving averages of x.",
+        "template": "div(anchor, max(abs(sub(ts_mean(x, 5), ts_mean(x, 20))), 0.5))",
+        "roles": {
+          "x": "size"
+        },
+        "applies_to": [
+          "any"
+        ]
+      },
+      {
+        "case_id": "27b",
+        "kind": "edit",
+        "family": "size",
+        "intent": "Dampen the existing program using the unsigned short-minus-long average gap of size x (five versus twenty days), with a denominator floor of one half.",
+        "template": "div(anchor, max(abs(sub(ts_mean(x, 5), ts_mean(x, 20))), 0.5))",
+        "roles": {
+          "x": "size"
+        },
+        "applies_to": [
+          "any"
+        ]
+      },
+      {
+        "case_id": "28a",
+        "kind": "edit",
+        "family": "liquidity",
+        "intent": "Subtract the product of the twenty-day rank of activity x and the twenty-day mean of anchor from the five-day mean of anchor.",
+        "template": "sub(ts_mean(anchor, 5), mul(ts_rank(x, 20), ts_mean(anchor, 20)))",
+        "roles": {
+          "x": "activity"
+        },
+        "applies_to": [
+          "any"
+        ]
+      },
+      {
+        "case_id": "28b",
+        "kind": "edit",
+        "family": "liquidity",
+        "intent": "Compare short-term smoothed anchor with its activity-weighted long-term average: five-day mean less twenty-day mean times the twenty-day rolling rank of x.",
+        "template": "sub(ts_mean(anchor, 5), mul(ts_rank(x, 20), ts_mean(anchor, 20)))",
+        "roles": {
+          "x": "activity"
+        },
+        "applies_to": [
+          "any"
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,2476 @@
+{
+  "model": "deepseek-v4-flash",
+  "guides": [
+    {
+      "id": "05912a83da017cab4cbc",
+      "kind": "seed",
+      "family": "reversal",
+      "intent": "Hypothesize that a cashflow dislocation from its recent mean reverses when size is stable over the long window.",
+      "template": "reverse(mul(sub(x,ts_mean(x,ws)),reverse(ts_std(y,wl))))",
+      "roles": {
+        "x": "cashflow",
+        "y": "size"
+      },
+      "applies_to": []
+    },
+    {
+      "id": "08e07eb9afe263ad900f",
+      "kind": "edit",
+      "family": "liquidity",
+      "intent": "Capture turnover by comparing the selected liquidity expression with its delayed short-window value, normalized by the delayed level.",
+      "template": "div(sub(anchor,delay(anchor,ws)),delay(anchor,ws))",
+      "roles": {},
+      "applies_to": [
+        "activity",
+        "amount",
+        "liquidity",
+        "volume"
+      ]
+    },
+    {
+      "id": "095b4bbc720811f0a17c",
+      "kind": "seed",
+      "family": "interaction",
+      "intent": "Test whether the sign agreement between two field groups' short-window changes predicts a stronger effect when the long-window levels are aligned.",
+      "template": "mul(sign(delta(x, ws)), sign(delta(y, ws)))",
+      "roles": {
+        "x": "price",
+        "y": "activity"
+      },
+      "applies_to": []
+    },
+    {
+      "id": "0a9b6614a91729a67358",
+      "kind": "seed",
+      "family": "interaction",
+      "intent": "Test whether the interaction between two distinct field groups strengthens when their short-window co-movement is ranked against its long-window history.",
+      "template": "ts_rank(ts_corr(x, y, ws), wl)",
+      "roles": {
+        "x": "valuation",
+        "y": "profitability"
+      },
+      "applies_to": []
+    },
+    {
+      "id": "0aaebf85e17ffde5b653",
+      "kind": "edit",
+      "family": "valuation",
+      "intent": "Scale the selected valuation signal by its long-window cross-sectional rank, emphasizing relative valuation position rather than absolute level.",
+      "template": "mul(anchor,ts_rank(anchor,wl))",
+      "roles": {},
+      "applies_to": [
+        "valuation"
+      ]
+    },
+    {
+      "id": "0c3f0e14976ba4fa52ca",
+      "kind": "seed",
+      "family": "liquidity",
+      "intent": "Trading intensity relative to its long-run average moderates the persistence of valuation-driven price dislocations.",
+      "template": "mul(ts_rank(div(x,ts_mean(x,wl)),ws),ts_rank(y,wl))",
+      "roles": {
+        "x": "activity",
+        "y": "valuation"
+      },
+      "applies_to": []
+    },
+    {
+      "id": "0cb77ac4ccafcf61d9f2",
+      "kind": "seed",
+      "family": "interaction",
+      "intent": "Test whether the interaction between two field groups is amplified when their short-window covariance exceeds their long-window covariance.",
+      "template": "div(ts_covariance(x, y, ws), add(abs(ts_covariance(x, y, wl)), 1))",
+      "roles": {
+        "x": "volume",
+        "y": "valuation"
+      },
+      "applies_to": []
+    },
+    {
+      "id": "0d952e2c9b1ce97844bf",
+      "kind": "edit",
+      "family": "intraday",
+      "intent": "Replace the anchored expression with its absolute value to test magnitude rather than direction.",
+      "template": "abs(anchor)",
+      "roles": {},
+      "applies_to": [
+        "any"
+      ]
+    },
+    {
+      "id": "0ea5f75e0a05b9fe9a43",
+      "kind": "seed",
+      "family": "financial_quality",
+      "intent": "A quality signal is higher when a balance-sheet measure and a cashflow measure are positively correlated over the long window and the balance-sheet measure is stable over the short window.",
+      "template": "add(ts_corr(x, y, wl), reverse(ts_std(x, ws)))",
+      "roles": {
+        "x": "balance",
+        "y": "cashflow"
+      },
+      "applies_to": []
+    },
+    {
+      "id": "0ead6292382d8d2252c1",
+      "kind": "seed",
+      "family": "reversal",
+      "intent": "Hypothesize that a valuation dislocation from its recent mean reverses when profitability is stable relative to its long-window variation.",
+      "template": "mul(reverse(sub(x,ts_mean(x,ws))),reverse(ts_std(y,wl)))",
+      "roles": {
+        "x": "valuation",
+        "y": "profitability"
+      },
+      "applies_to": []
+    },
+    {
+      "id": "0f1be162d6a8dc053e82",
+      "kind": "seed",
+      "family": "profitability",
+      "intent": "High profitability combined with efficient asset turnover signals durable operating efficiency.",
+      "template": "mul(ts_rank(x,ws),ts_rank(div(y,add(z,1)),wl))",
+      "roles": {
+        "x": "profitability",
+        "y": "activity",
+        "z": "balance"
+      },
+      "applies_to": []
+    },
+    {
+      "id": "11f38138604c49b2de10",
+      "kind": "edit",
+      "family": "liquidity",
+      "intent": "Capture trading intensity as the short-window standard deviation of the selected liquidity expression, measuring variability in recent activity.",
+      "template": "ts_std(anchor,ws)",
+      "roles": {},
+      "applies_to": [
+        "activity",
+        "amount",
+        "liquidity",
+        "volume"
+      ]
+    },
+    {
+      "id": "15e20fbfd7b553c4612d",
+      "kind": "edit",
+      "family": "reversal",
+      "intent": "Measure how far the selected expression has moved from its recent short-window average, then reverse the sign so positive values indicate a dislocation below the recent reference level.",
+      "template": "reverse(sub(anchor,ts_mean(anchor,ws)))",
+      "roles": {},
+      "applies_to": [
+        "price",
+        "return"
+      ]
+    },
+    {
+      "id": "16d223f761aaaca1f67e",
+      "kind": "seed",
+      "family": "valuation",
+      "intent": "A persistent value change is stronger when the value signal rises while its balance-sheet anchor does not.",
+      "template": "sub(delta(x, wl), delta(y, wl))",
+      "roles": {
+        "x": "valuation",
+        "y": "balance"
+      },
+      "applies_to": []
+    },
+    {
+      "id": "174b513a6c0ae396851d",
+      "kind": "seed",
+      "family": "financial_quality",
+      "intent": "A quality signal is stronger when a balance-sheet measure is high relative to its long-window average and a cashflow measure is less volatile over the short window.",
+      "template": "add(sub(x, ts_mean(x, wl)), reverse(ts_std(y, ws)))",
+      "roles": {
+        "x": "balance",
+        "y": "cashflow"
+      },
+      "applies_to": []
+    },
+    {
+      "id": "17f515d92e835d095df2",
+      "kind": "seed",
+      "family": "valuation",
+      "intent": "A valuation gap is more informative when the value signal and a fundamental scale move in opposite directions over a long window.",
+      "template": "ts_corr(x, y, wl)",
+      "roles": {
+        "x": "valuation",
+        "y": "size"
+      },
+      "applies_to": []
+    },
+    {
+      "id": "1a3502a99578f6469048",
+      "kind": "seed",
+      "family": "volume",
+      "intent": "Test whether the interaction of activity surprise and liquidity conditions predicts future price-volume correlation.",
+      "template": "ts_corr(mul(delta(x,ws),ts_rank(y,wl)),z,wl)",
+      "roles": {
+        "x": "activity",
+        "y": "liquidity",
+        "z": "volume"
+      },
+      "applies_to": []
+    },
+    {
+      "id": "1aeaa226e5850682537c",
+      "kind": "seed",
+      "family": "momentum",
+      "intent": "Acceleration is measured as the short-window change in a long-window trend of a dimensionless field.",
+      "template": "delta(ts_mean(x,wl),ws)",
+      "roles": {
+        "x": "valuation"
+      },
+      "applies_to": []
+    },
+    {
+      "id": "1d8cd4adb53079f6873d",
+      "kind": "seed",
+      "family": "liquidity",
+      "intent": "A liquidity shock measured against recent trading intensity predicts the sign of subsequent relative price moves.",
+      "template": "mul(sign(sub(x,ts_mean(x,ws))),ts_rank(y,wl))",
+      "roles": {
+        "x": "amount",
+        "y": "return"
+      },
+      "applies_to": []
+    },
+    {
+      "id": "2044ca7818005d395462",
+      "kind": "edit",
+      "family": "liquidity",
+      "intent": "Express relative price dislocation by comparing the selected price expression with a related return field over a long window.",
+      "template": "ts_corr(anchor,x,wl)",
+      "roles": {
+        "x": "return"
+      },
+      "applies_to": [
+        "price",
+        "range"
+      ]
+    },
+    {
+      "id": "224cf2923af25b831112",
+      "kind": "seed",
+      "family": "profitability",
+      "intent": "Stable profitability with low dispersion in operating efficiency indicates a reliable efficiency-driven earnings stream.",
+      "template": "div(ts_mean(x,wl),add(ts_std(y,wl),1))",
+      "roles": {
+        "x": "profitability",
+        "y": "activity"
+      },
+      "applies_to": []
+    },
+    {
+      "id": "23308efccc281344d10e",
+      "kind": "seed",
+      "family": "reversal",
+      "intent": "Hypothesize that an unusually large short-window return relative to its longer-window volatility reverses over the long window.",
+      "template": "reverse(div(delta(x,ws),ts_std(delta(x,ws),wl)))",
+      "roles": {
+        "x": "return"
+      },
+      "applies_to": []
+    },
+    {
+      "id": "24f36de42fbbd16932e2",
+      "kind": "seed",
+      "family": "reversal",
+      "intent": "Hypothesize that a short-term range expansion beyond its recent reference reverses when trading activity is unusually high.",
+      "template": "reverse(mul(sub(ts_std(x,ws),ts_mean(ts_std(x,ws),wl)),ts_rank(y,ws)))",
+      "roles": {
+        "x": "range",
+        "y": "activity"
+      },
+      "applies_to": []
+    },
+    {
+      "id": "272f10e50f818f102a37",
+      "kind": "seed",
+      "family": "momentum",
+      "intent": "Persistent relative change is scaled by recent dispersion so that stable trends are distinguished from noisy moves.",
+      "template": "div(ts_mean(div(sub(x,delay(x,ws)),delay(x,ws)),wl),ts_std(div(sub(x,delay(x,ws)),delay(x,ws)),wl))",
+      "roles": {
+        "x": "return"
+      },
+      "applies_to": []
+    },
+    {
+      "id": "2739e41c8f8184dd4452",
+      "kind": "edit",
+      "family": "financial_quality",
+      "intent": "Replace a raw quality measure with its short-window change so the signal reflects recent improvement or deterioration.",
+      "template": "delta(anchor, ws)",
+      "roles": {},
+      "applies_to": [
+        "accounts",
+        "balance",
+        "cashflow",
+        "liquidity",
+        "profitability"
+      ]
+    },
+    {
+      "id": "2a6617dae88579e85544",
+      "kind": "seed",
+      "family": "volatility",
+      "intent": "Relate short-window range volatility to long-window range volatility and activity co-movement.",
+      "template": "mul(div(ts_std(sub(max(x,y),min(x,y)),ws),ts_std(sub(max(x,y),min(x,y)),wl)),ts_corr(x,z,ws))",
+      "roles": {
+        "x": "price",
+        "y": "price",
+        "z": "activity"
+      },
+      "applies_to": []
+    },
+    {
+      "id": "2a9cb34976b463d5a385",
+      "kind": "seed",
+      "family": "cashflow",
+      "intent": "Cash generation scaled by firm size should be rewarded when it is stable over the long window.",
+      "template": "div(ts_mean(x,wl),add(ts_mean(y,wl),1))",
+      "roles": {
+        "x": "cashflow",
+        "y": "size"
+      },
+      "applies_to": []
+    },
+    {
+      "id": "2ca0576ab720412b44cc",
+      "kind": "seed",
+      "family": "size",
+      "intent": "Test whether larger firms show stronger co-movement between activity and liquidity over a long window.",
+      "template": "ts_corr(log(x),mul(y,z),wl)",
+      "roles": {
+        "x": "size",
+        "y": "activity",
+        "z": "liquidity"
+      },
+      "applies_to": []
+    },
+    {
+      "id": "2d94382d28f40f9d5623",
+      "kind": "edit",
+      "family": "valuation",
+      "intent": "Adjust the selected valuation signal by the short-window correlation between the anchor and a profitability field, capturing persistent changes in the value signal's economic context.",
+      "template": "mul(anchor,ts_corr(anchor,x,ws))",
+      "roles": {
+        "x": "profitability"
+      },
+      "applies_to": [
+        "valuation"
+      ]
+    },
+    {
+      "id": "2f8d707893a37969fc42",
+      "kind": "edit",
+      "family": "reversal",
+      "intent": "Compare the selected expression with a longer reference average and reverse the difference, scaled by the longer-window dispersion, to capture return toward a recent reference level.",
+      "template": "reverse(div(sub(anchor,ts_mean(anchor,wl)),ts_std(anchor,wl)))",
+      "roles": {},
+      "applies_to": [
+        "price",
+        "return"
+      ]
+    },
+    {
+      "id": "317c8bd9d2d72c244097",
+      "kind": "seed",
+      "family": "volatility",
+      "intent": "Assess whether volume dispersion amplifies recent return volatility.",
+      "template": "mul(ts_std(x,ws),ts_std(y,ws))",
+      "roles": {
+        "x": "return",
+        "y": "volume"
+      },
+      "applies_to": []
+    },
+    {
+      "id": "32d363fa3de290d3eb0d",
+      "kind": "seed",
+      "family": "financial_quality",
+      "intent": "A resilience signal rises when a profitability measure is above its long-window mean and a liquidity measure is above its short-window mean.",
+      "template": "add(sub(x, ts_mean(x, wl)), sub(y, ts_mean(y, ws)))",
+      "roles": {
+        "x": "profitability",
+        "y": "liquidity"
+      },
+      "applies_to": []
+    },
+    {
+      "id": "32e5c14483c686dd0e4b",
+      "kind": "edit",
+      "family": "volatility",
+      "intent": "Replace the anchored volatility expression with its negative to reverse the direction of the signal.",
+      "template": "reverse(anchor)",
+      "roles": {},
+      "applies_to": [
+        "any"
+      ]
+    },
+    {
+      "id": "332fcbfdb987a8ee2e5a",
+      "kind": "seed",
+      "family": "profitability",
+      "intent": "Profitability gains that are accompanied by improving cash conversion are more likely to persist.",
+      "template": "ts_corr(x,delta(y,ws),wl)",
+      "roles": {
+        "x": "profitability",
+        "y": "cashflow"
+      },
+      "applies_to": []
+    },
+    {
+      "id": "363da7d16a8c2a9fce4c",
+      "kind": "seed",
+      "family": "intraday",
+      "intent": "Test whether abnormal activity relative to its long-run level amplifies the intraday response to price location.",
+      "template": "mul(ts_rank(div(x,ts_mean(x,wl)),ws),ts_rank(ts_std(y,ws),wl))",
+      "roles": {
+        "x": "activity",
+        "y": "range"
+      },
+      "applies_to": []
+    },
+    {
+      "id": "3b4882d568dc32d7337c",
+      "kind": "edit",
+      "family": "size",
+      "intent": "Combine the selected size expression with a short-window activity measure to capture size-activity interaction.",
+      "template": "mul(anchor,ts_mean(x,ws))",
+      "roles": {
+        "x": "activity"
+      },
+      "applies_to": [
+        "activity",
+        "size"
+      ]
+    },
+    {
+      "id": "3ee7a7b25db5a643910c",
+      "kind": "seed",
+      "family": "valuation",
+      "intent": "A valuation signal is more informative when its long-window trend is confirmed by a short-window return response.",
+      "template": "ts_covariance(delta(x, wl), y, ws)",
+      "roles": {
+        "x": "valuation",
+        "y": "return"
+      },
+      "applies_to": []
+    },
+    {
+      "id": "4362afb50ed07f9fbdbc",
+      "kind": "seed",
+      "family": "volume",
+      "intent": "Test whether volume shocks relative to their volatility are followed by range expansion.",
+      "template": "mul(ts_rank(div(delta(x,ws),ts_std(x,wl)),wl),delta(y,ws))",
+      "roles": {
+        "x": "volume",
+        "y": "range"
+      },
+      "applies_to": []
+    },
+    {
+      "id": "45683724d4bf301ae0db",
+      "kind": "seed",
+      "family": "financial_quality",
+      "intent": "A resilience signal strengthens when a cashflow-based quality measure is stable over the long window and its short-window level is above its long-window average.",
+      "template": "add(reverse(ts_std(x, wl)), sub(ts_mean(y, ws), ts_mean(y, wl)))",
+      "roles": {
+        "x": "cashflow",
+        "y": "cashflow"
+      },
+      "applies_to": []
+    },
+    {
+      "id": "45db4aafe9d2ba73cf0c",
+      "kind": "edit",
+      "family": "volatility",
+      "intent": "Replace the anchored volatility expression with its long-window time-series rank to make it comparable across contexts.",
+      "template": "ts_rank(anchor,wl)",
+      "roles": {},
+      "applies_to": [
+        "any"
+      ]
+    },
+    {
+      "id": "499ce93cee23fa701f1f",
+      "kind": "seed",
+      "family": "intraday",
+      "intent": "Test whether price location within the recent range predicts subsequent intraday movement through range compression.",
+      "template": "ts_rank(div(sub(x,ts_mean(x,ws)),max(ts_std(x,wl),0.5)),ws)",
+      "roles": {
+        "x": "price"
+      },
+      "applies_to": []
+    },
+    {
+      "id": "4b8b580a7cbc75a084b5",
+      "kind": "edit",
+      "family": "reversal",
+      "intent": "Rank the selected expression's short-window dislocation against a longer-window context, then reverse the rank so high values correspond to larger downward dislocations from the reference level.",
+      "template": "reverse(ts_rank(sub(anchor,ts_mean(anchor,ws)),wl))",
+      "roles": {},
+      "applies_to": [
+        "price",
+        "return"
+      ]
+    },
+    {
+      "id": "4d69c05f99d8642848ba",
+      "kind": "seed",
+      "family": "valuation",
+      "intent": "Persistent changes in relative value are captured by comparing a short-window value level with its long-window baseline.",
+      "template": "sub(ts_mean(x, ws), ts_mean(x, wl))",
+      "roles": {
+        "x": "valuation"
+      },
+      "applies_to": []
+    },
+    {
+      "id": "4e130efc649692e65a4b",
+      "kind": "seed",
+      "family": "momentum",
+      "intent": "Competing horizons are combined by taking the weaker of short- and long-window relative changes, requiring persistence across both.",
+      "template": "min(ts_rank(div(sub(x,delay(x,ws)),delay(x,ws)),ws),ts_rank(div(sub(x,delay(x,ws)),delay(x,ws)),wl))",
+      "roles": {
+        "x": "price"
+      },
+      "applies_to": []
+    },
+    {
+      "id": "51562efef36e6aceabd8",
+      "kind": "edit",
+      "family": "financial_quality",
+      "intent": "Replace a raw quality measure with its deviation from its long-window mean so the signal reflects relative strength.",
+      "template": "sub(anchor, ts_mean(anchor, wl))",
+      "roles": {},
+      "applies_to": [
+        "accounts",
+        "balance",
+        "cashflow",
+        "liquidity",
+        "profitability"
+      ]
+    },
+    {
+      "id": "57bb1db62df194c03b89",
+      "kind": "seed",
+      "family": "momentum",
+      "intent": "Acceleration is captured when the short-window change in a return exceeds its long-window average change.",
+      "template": "sub(delta(div(sub(x,delay(x,ws)),delay(x,ws)),ws),ts_mean(delta(div(sub(x,delay(x,ws)),delay(x,ws)),ws),wl))",
+      "roles": {
+        "x": "price"
+      },
+      "applies_to": []
+    },
+    {
+      "id": "57d63802c0799540e925",
+      "kind": "edit",
+      "family": "profitability",
+      "intent": "Blend the selected profitability expression with a short-window rank of an activity field, emphasizing profitability when operating activity is relatively strong.",
+      "template": "mul(anchor,ts_rank(x,ws))",
+      "roles": {
+        "x": "activity"
+      },
+      "applies_to": [
+        "profitability"
+      ]
+    },
+    {
+      "id": "581d5b02f6b063c7e7c5",
+      "kind": "seed",
+      "family": "momentum",
+      "intent": "Momentum persistence is tested by the long-window correlation between a short-window return and a long-window volume trend.",
+      "template": "ts_corr(div(sub(x,delay(x,ws)),delay(x,ws)),ts_mean(y,wl),wl)",
+      "roles": {
+        "x": "price",
+        "y": "volume"
+      },
+      "applies_to": []
+    },
+    {
+      "id": "59586972bb939d443da5",
+      "kind": "seed",
+      "family": "volume",
+      "intent": "Test whether the asymmetry between short and long activity baselines predicts price-volume divergence.",
+      "template": "sub(ts_rank(div(x,ts_mean(x,ws)),wl),ts_rank(div(x,ts_mean(x,wl)),ws))",
+      "roles": {
+        "x": "activity"
+      },
+      "applies_to": []
+    },
+    {
+      "id": "5bb7195a2d0c8dc6ccf8",
+      "kind": "seed",
+      "family": "interaction",
+      "intent": "Test whether the interaction between two field groups is stronger when their short-window correlation is compared with their long-window correlation.",
+      "template": "sub(ts_corr(x, y, ws), ts_corr(x, y, wl))",
+      "roles": {
+        "x": "accounts",
+        "y": "range"
+      },
+      "applies_to": []
+    },
+    {
+      "id": "5e79812655fa4fce5b03",
+      "kind": "edit",
+      "family": "intraday",
+      "intent": "Replace the anchored expression with its negative to flip the directional hypothesis.",
+      "template": "reverse(anchor)",
+      "roles": {},
+      "applies_to": [
+        "any"
+      ]
+    },
+    {
+      "id": "5ec9fd35fc432bca7d80",
+      "kind": "seed",
+      "family": "volatility",
+      "intent": "Measure how much short-window return volatility exceeds its long-window average.",
+      "template": "sub(ts_std(x,ws),ts_mean(ts_std(x,wl),wl))",
+      "roles": {
+        "x": "return"
+      },
+      "applies_to": []
+    },
+    {
+      "id": "611b171d89e8fc23566f",
+      "kind": "seed",
+      "family": "volatility",
+      "intent": "Compare short-window return volatility with long-window return volatility after ranking each series.",
+      "template": "sub(ts_rank(ts_std(x,ws),wl),ts_rank(ts_std(x,wl),wl))",
+      "roles": {
+        "x": "return"
+      },
+      "applies_to": []
+    },
+    {
+      "id": "6127911b18c121f33d98",
+      "kind": "seed",
+      "family": "reversal",
+      "intent": "Hypothesize that a price dislocation from its recent mean reverses more strongly when volume is elevated relative to its long-run level.",
+      "template": "mul(reverse(sub(x,ts_mean(x,ws))),ts_rank(y,wl))",
+      "roles": {
+        "x": "price",
+        "y": "volume"
+      },
+      "applies_to": []
+    },
+    {
+      "id": "623a72f0310fa9cff399",
+      "kind": "seed",
+      "family": "volatility",
+      "intent": "Capture the covariance between short-window return dispersion and liquidity dispersion.",
+      "template": "ts_covariance(ts_std(x,ws),ts_std(y,ws),wl)",
+      "roles": {
+        "x": "return",
+        "y": "liquidity"
+      },
+      "applies_to": []
+    },
+    {
+      "id": "646175e84498b4772c52",
+      "kind": "seed",
+      "family": "intraday",
+      "intent": "Test whether liquidity-adjusted price displacement from its short mean predicts intraday reversal.",
+      "template": "reverse(ts_rank(div(sub(x,ts_mean(x,ws)),max(y,0.5)),wl))",
+      "roles": {
+        "x": "price",
+        "y": "liquidity"
+      },
+      "applies_to": []
+    },
+    {
+      "id": "6523214bbc5900abdbfe",
+      "kind": "seed",
+      "family": "financial_quality",
+      "intent": "A resilience signal strengthens when a liquidity measure is high relative to its long-window history and an accounts measure is high relative to its short-window history.",
+      "template": "add(ts_rank(x, wl), ts_rank(y, ws))",
+      "roles": {
+        "x": "liquidity",
+        "y": "accounts"
+      },
+      "applies_to": []
+    },
+    {
+      "id": "6809d0963580c9220e53",
+      "kind": "edit",
+      "family": "reversal",
+      "intent": "Normalize the selected expression's deviation from its short-window mean by its short-window dispersion, then reverse the sign to emphasize mean-reverting dislocations.",
+      "template": "reverse(div(sub(anchor,ts_mean(anchor,ws)),ts_std(anchor,ws)))",
+      "roles": {},
+      "applies_to": [
+        "price",
+        "return"
+      ]
+    },
+    {
+      "id": "687aa19935f330f94c92",
+      "kind": "seed",
+      "family": "valuation",
+      "intent": "Relative valuation should reward value signals that are stable in level but improving against a cashflow anchor.",
+      "template": "add(ts_rank(x, wl), ts_rank(div(x, y), ws))",
+      "roles": {
+        "x": "valuation",
+        "y": "cashflow"
+      },
+      "applies_to": []
+    },
+    {
+      "id": "68db77157d6d3fd00838",
+      "kind": "seed",
+      "family": "cashflow",
+      "intent": "A positive change in cash generation relative to liquidity buffers signals improving financing flexibility.",
+      "template": "sub(delta(ts_mean(x,ws),ws),ts_mean(y,wl))",
+      "roles": {
+        "x": "cashflow",
+        "y": "liquidity"
+      },
+      "applies_to": []
+    },
+    {
+      "id": "6952f2d161afa191d869",
+      "kind": "edit",
+      "family": "liquidity",
+      "intent": "Express relative price dislocation by comparing the selected price expression with its long-window mean and normalizing by its long-window variability.",
+      "template": "div(sub(anchor,ts_mean(anchor,wl)),ts_std(anchor,wl))",
+      "roles": {},
+      "applies_to": [
+        "price",
+        "range",
+        "return"
+      ]
+    },
+    {
+      "id": "69db70aae66f42c9deb6",
+      "kind": "edit",
+      "family": "liquidity",
+      "intent": "Capture relative price dislocation by ranking the selected price expression over a long window, yielding a bounded position within its recent range.",
+      "template": "ts_rank(anchor,wl)",
+      "roles": {},
+      "applies_to": [
+        "price",
+        "range",
+        "return"
+      ]
+    },
+    {
+      "id": "6bb09e27f5dac34af5f1",
+      "kind": "seed",
+      "family": "volume",
+      "intent": "Test whether a surprise in activity relative to its rolling dispersion is associated with directional price movement.",
+      "template": "mul(sign(delta(x,ws)),ts_rank(div(sub(x,ts_mean(x,wl)),ts_std(x,wl)),wl))",
+      "roles": {
+        "x": "activity"
+      },
+      "applies_to": []
+    },
+    {
+      "id": "6d647e9590fe0a93eb99",
+      "kind": "edit",
+      "family": "liquidity",
+      "intent": "Measure relative price dislocation as the selected price expression divided by a related range field, normalizing price movement by its recent range.",
+      "template": "div(anchor,x)",
+      "roles": {
+        "x": "range"
+      },
+      "applies_to": [
+        "price",
+        "return"
+      ]
+    },
+    {
+      "id": "71e1ddb80260c1b981d0",
+      "kind": "seed",
+      "family": "interaction",
+      "intent": "Test whether the product of two field groups' short-window ranks against their long-window histories captures a joint interaction effect.",
+      "template": "mul(ts_rank(x, ws), ts_rank(y, wl))",
+      "roles": {
+        "x": "amount",
+        "y": "return"
+      },
+      "applies_to": []
+    },
+    {
+      "id": "7491628be6e2997957dc",
+      "kind": "seed",
+      "family": "liquidity",
+      "intent": "Trading intensity that rises faster than its long-run level amplifies the persistence of relative price dislocations.",
+      "template": "mul(ts_rank(delta(div(x,ts_mean(x,wl)),ws),wl),ts_rank(y,wl))",
+      "roles": {
+        "x": "activity",
+        "y": "price"
+      },
+      "applies_to": []
+    },
+    {
+      "id": "75a8b030db33ed7cc3b6",
+      "kind": "seed",
+      "family": "cashflow",
+      "intent": "The co-movement of cash generation with trading activity reveals whether operating cash is being priced into market attention.",
+      "template": "ts_corr(x,y,wl)",
+      "roles": {
+        "x": "cashflow",
+        "y": "activity"
+      },
+      "applies_to": []
+    },
+    {
+      "id": "76d0e8f7b0c18c1950bb",
+      "kind": "edit",
+      "family": "momentum",
+      "intent": "Express momentum as the correlation between the selected series and a contextual activity series over a long window, then weight it by the selected series' recent relative change.",
+      "template": "mul(ts_corr(anchor,x,wl),div(delta(anchor,ws),ts_std(anchor,ws)))",
+      "roles": {
+        "x": "activity"
+      },
+      "applies_to": [
+        "amount",
+        "liquidity",
+        "price",
+        "return",
+        "volume"
+      ]
+    },
+    {
+      "id": "78ab031d23487457f243",
+      "kind": "seed",
+      "family": "liquidity",
+      "intent": "Turnover spikes that coincide with elevated price range indicate transient dislocations rather than durable trends.",
+      "template": "mul(ts_rank(delta(x,ws),wl),reverse(ts_rank(y,ws)))",
+      "roles": {
+        "x": "volume",
+        "y": "range"
+      },
+      "applies_to": []
+    },
+    {
+      "id": "7b9dd7f2f37a49eb2a51",
+      "kind": "edit",
+      "family": "liquidity",
+      "intent": "Measure trading intensity as the short-window correlation between the selected liquidity expression and a related activity field.",
+      "template": "ts_corr(anchor,x,ws)",
+      "roles": {
+        "x": "activity"
+      },
+      "applies_to": [
+        "amount",
+        "liquidity",
+        "volume"
+      ]
+    },
+    {
+      "id": "7e995327295fc008800f",
+      "kind": "edit",
+      "family": "momentum",
+      "intent": "Measure persistent relative change by comparing the current value with its long-window mean and scaling by long-window dispersion, preserving the sign of the deviation.",
+      "template": "div(sub(anchor,ts_mean(anchor,wl)),ts_std(anchor,wl))",
+      "roles": {},
+      "applies_to": [
+        "accounts",
+        "activity",
+        "amount",
+        "balance",
+        "cashflow",
+        "liquidity",
+        "price",
+        "profitability",
+        "return",
+        "size",
+        "valuation",
+        "volume"
+      ]
+    },
+    {
+      "id": "7f9bdc47be75a3fe6048",
+      "kind": "edit",
+      "family": "liquidity",
+      "intent": "Normalize the anchored expression by its long-window rolling standard deviation to make the signal scale-free.",
+      "template": "div(anchor,ts_std(anchor,wl))",
+      "roles": {},
+      "applies_to": [
+        "any"
+      ]
+    },
+    {
+      "id": "835b398de8e84bf4af88",
+      "kind": "seed",
+      "family": "interaction",
+      "intent": "Test whether the weaker of two field groups' short-window deviations from their long-window means carries the interaction signal.",
+      "template": "min(abs(sub(x, ts_mean(x, wl))), abs(sub(y, ts_mean(y, wl))))",
+      "roles": {
+        "x": "liquidity",
+        "y": "size"
+      },
+      "applies_to": []
+    },
+    {
+      "id": "83a712b851bddc0429cd",
+      "kind": "seed",
+      "family": "volatility",
+      "intent": "Measure whether recent return dispersion is high relative to its longer-run level.",
+      "template": "div(ts_std(x,ws),ts_mean(ts_std(x,wl),wl))",
+      "roles": {
+        "x": "return"
+      },
+      "applies_to": []
+    },
+    {
+      "id": "854a9312b5a72286e5bb",
+      "kind": "seed",
+      "family": "profitability",
+      "intent": "Firms whose operating efficiency improves relative to their own history tend to sustain higher profitability.",
+      "template": "ts_rank(div(x,add(y,1)),ws)",
+      "roles": {
+        "x": "profitability",
+        "y": "activity"
+      },
+      "applies_to": []
+    },
+    {
+      "id": "8679417f425bb84365f3",
+      "kind": "seed",
+      "family": "volume",
+      "intent": "Test whether volume-weighted return strength amplifies the relationship between activity surprises and price range.",
+      "template": "ts_covariance(mul(delta(x,ws),y),z,wl)",
+      "roles": {
+        "x": "activity",
+        "y": "return",
+        "z": "range"
+      },
+      "applies_to": []
+    },
+    {
+      "id": "87f0399fc9ae91f98004",
+      "kind": "seed",
+      "family": "size",
+      "intent": "Test whether size-conditioned activity predicts subsequent range expansion.",
+      "template": "ts_mean(mul(delta(log(x),ws),y),wl)",
+      "roles": {
+        "x": "size",
+        "y": "activity"
+      },
+      "applies_to": []
+    },
+    {
+      "id": "89cb6b1995d65398ae80",
+      "kind": "edit",
+      "family": "liquidity",
+      "intent": "Dampen the anchored signal with a short-window rolling mean to smooth noisy turnover and intensity fluctuations.",
+      "template": "ts_mean(anchor,ws)",
+      "roles": {},
+      "applies_to": [
+        "activity",
+        "amount",
+        "liquidity",
+        "volume"
+      ]
+    },
+    {
+      "id": "8a8f14bca26cb61df566",
+      "kind": "seed",
+      "family": "reversal",
+      "intent": "Hypothesize that a short-term dislocation below a recent reference level reverses toward that level when recent activity confirms the move.",
+      "template": "reverse(ts_rank(sub(x,ts_mean(x,ws)),wl))",
+      "roles": {
+        "x": "price"
+      },
+      "applies_to": []
+    },
+    {
+      "id": "8aa79e8c0ff3c5dad831",
+      "kind": "seed",
+      "family": "liquidity",
+      "intent": "When turnover is unusually volatile, the covariance between trading intensity and returns signals dislocation risk.",
+      "template": "mul(ts_rank(ts_std(x,ws),wl),ts_corr(y,z,ws))",
+      "roles": {
+        "x": "volume",
+        "y": "return",
+        "z": "activity"
+      },
+      "applies_to": []
+    },
+    {
+      "id": "8cf353b6da79960da0df",
+      "kind": "edit",
+      "family": "liquidity",
+      "intent": "Measure turnover intensity as the selected liquidity expression relative to its long-window average, highlighting unusually high or low trading activity.",
+      "template": "div(anchor,ts_mean(anchor,wl))",
+      "roles": {},
+      "applies_to": [
+        "activity",
+        "amount",
+        "liquidity",
+        "volume"
+      ]
+    },
+    {
+      "id": "8d52ba81fb2250f0f5aa",
+      "kind": "seed",
+      "family": "financial_quality",
+      "intent": "A quality signal is higher when a profitability measure is persistently positive and a balance-sheet measure is not deteriorating over the short window.",
+      "template": "add(sign(ts_mean(x, wl)), reverse(delta(y, ws)))",
+      "roles": {
+        "x": "profitability",
+        "y": "balance"
+      },
+      "applies_to": []
+    },
+    {
+      "id": "9046dbface1477881e45",
+      "kind": "seed",
+      "family": "intraday",
+      "intent": "Test whether covariance between price location and activity captures intraday information flow.",
+      "template": "ts_covariance(ts_rank(x,ws),ts_rank(y,wl),ws)",
+      "roles": {
+        "x": "price",
+        "y": "activity"
+      },
+      "applies_to": []
+    },
+    {
+      "id": "90d62a5cd9372a6b6361",
+      "kind": "edit",
+      "family": "liquidity",
+      "intent": "Express relative price dislocation as the selected price expression minus its short-window mean, scaled by its short-window standard deviation.",
+      "template": "div(sub(anchor,ts_mean(anchor,ws)),ts_std(anchor,ws))",
+      "roles": {},
+      "applies_to": [
+        "price",
+        "range",
+        "return"
+      ]
+    },
+    {
+      "id": "93bef05815f3871c00da",
+      "kind": "seed",
+      "family": "interaction",
+      "intent": "Test whether the covariance between two field groups is more informative when scaled by the long-window dispersion of one group.",
+      "template": "div(ts_covariance(x, y, ws), add(ts_std(x, wl), 1))",
+      "roles": {
+        "x": "return",
+        "y": "volume"
+      },
+      "applies_to": []
+    },
+    {
+      "id": "9522f2964e2a8d232c0f",
+      "kind": "seed",
+      "family": "volume",
+      "intent": "Test whether unusually high activity relative to amount traded signals a reversal in returns.",
+      "template": "mul(reverse(ts_rank(div(x,ts_mean(y,wl)),ws)),delta(z,ws))",
+      "roles": {
+        "x": "volume",
+        "y": "amount",
+        "z": "return"
+      },
+      "applies_to": []
+    },
+    {
+      "id": "96b7be334155579d5d11",
+      "kind": "edit",
+      "family": "volatility",
+      "intent": "Replace the anchored volatility expression with its absolute value to emphasize magnitude.",
+      "template": "abs(anchor)",
+      "roles": {},
+      "applies_to": [
+        "any"
+      ]
+    },
+    {
+      "id": "9718ff6c589669f67d7b",
+      "kind": "edit",
+      "family": "liquidity",
+      "intent": "Capture trading intensity as the short-window rank of the selected liquidity expression, producing a bounded relative measure of recent activity.",
+      "template": "ts_rank(anchor,ws)",
+      "roles": {},
+      "applies_to": [
+        "activity",
+        "amount",
+        "liquidity",
+        "volume"
+      ]
+    },
+    {
+      "id": "9947af7bb02f72b30036",
+      "kind": "seed",
+      "family": "liquidity",
+      "intent": "Liquidity conditions that are unusually tight relative to their own history amplify return dispersion across the cross-section.",
+      "template": "mul(reverse(ts_rank(x,wl)),ts_std(y,ws))",
+      "roles": {
+        "x": "liquidity",
+        "y": "return"
+      },
+      "applies_to": []
+    },
+    {
+      "id": "99b66f7a2cc85da973ed",
+      "kind": "seed",
+      "family": "cashflow",
+      "intent": "Investment intensity is informative when it is high relative to the firm's own cash-generation capacity.",
+      "template": "sub(ts_mean(x,wl),ts_mean(y,ws))",
+      "roles": {
+        "x": "cashflow",
+        "y": "amount"
+      },
+      "applies_to": []
+    },
+    {
+      "id": "9cee3cc6c4e5752bb973",
+      "kind": "seed",
+      "family": "interaction",
+      "intent": "Test whether the gap between two field groups' short-window averages is more meaningful when normalized by their long-window combined dispersion.",
+      "template": "div(sub(ts_mean(x, ws), ts_mean(y, ws)), add(ts_std(add(x, y), wl), 1))",
+      "roles": {
+        "x": "cashflow",
+        "y": "balance"
+      },
+      "applies_to": []
+    },
+    {
+      "id": "9d78ab4c46bbef24a394",
+      "kind": "seed",
+      "family": "profitability",
+      "intent": "Profitability relative to valuation is more informative when operating activity is unusually high.",
+      "template": "mul(div(x,add(abs(y),1)),ts_rank(z,ws))",
+      "roles": {
+        "x": "profitability",
+        "y": "valuation",
+        "z": "activity"
+      },
+      "applies_to": []
+    },
+    {
+      "id": "9dba5c3345691884e771",
+      "kind": "seed",
+      "family": "profitability",
+      "intent": "Profitability is more persistent when operating activity is stable relative to its long-run level.",
+      "template": "mul(ts_rank(x,ws),reverse(ts_std(y,wl)))",
+      "roles": {
+        "x": "profitability",
+        "y": "activity"
+      },
+      "applies_to": []
+    },
+    {
+      "id": "a11fb983f93834e5dc17",
+      "kind": "seed",
+      "family": "size",
+      "intent": "Test whether the interaction of size and volume produces persistent return dispersion.",
+      "template": "ts_std(mul(log(x),y),wl)",
+      "roles": {
+        "x": "size",
+        "y": "volume"
+      },
+      "applies_to": []
+    },
+    {
+      "id": "a2f35326773aee8058c3",
+      "kind": "edit",
+      "family": "liquidity",
+      "intent": "Measure turnover by scaling the selected liquidity expression by its own short-window mean, emphasizing deviations from typical trading activity.",
+      "template": "div(anchor,ts_mean(anchor,ws))",
+      "roles": {},
+      "applies_to": [
+        "activity",
+        "amount",
+        "liquidity",
+        "volume"
+      ]
+    },
+    {
+      "id": "a417936bb8b4575e21e0",
+      "kind": "seed",
+      "family": "profitability",
+      "intent": "Profitability improvements are more credible when they coincide with rising liquidity and activity.",
+      "template": "mul(ts_rank(delta(x,ws),wl),ts_rank(add(y,z),ws))",
+      "roles": {
+        "x": "profitability",
+        "y": "liquidity",
+        "z": "activity"
+      },
+      "applies_to": []
+    },
+    {
+      "id": "a7f8c267d894ed899140",
+      "kind": "seed",
+      "family": "cashflow",
+      "intent": "Cash-flow stability relative to valuation dispersion identifies firms with dependable internal funding.",
+      "template": "div(ts_std(x,wl),add(ts_std(y,ws),1))",
+      "roles": {
+        "x": "cashflow",
+        "y": "valuation"
+      },
+      "applies_to": []
+    },
+    {
+      "id": "aa7f32f176817b9cc391",
+      "kind": "edit",
+      "family": "intraday",
+      "intent": "Replace the anchored expression with its short-window time-series rank to make the signal cross-sectionally comparable over time.",
+      "template": "ts_rank(anchor,ws)",
+      "roles": {},
+      "applies_to": [
+        "any"
+      ]
+    },
+    {
+      "id": "ab087a95d9efd6c79812",
+      "kind": "seed",
+      "family": "momentum",
+      "intent": "Persistent relative change is measured by the long-window rank of a short-window return, favoring names whose recent move remains high within their own history.",
+      "template": "ts_rank(div(sub(x,delay(x,ws)),delay(x,ws)),wl)",
+      "roles": {
+        "x": "price"
+      },
+      "applies_to": []
+    },
+    {
+      "id": "ac03bfdfb7d239d3eca8",
+      "kind": "seed",
+      "family": "liquidity",
+      "intent": "High turnover relative to its own recent baseline predicts stronger short-horizon price dislocation reversal.",
+      "template": "mul(ts_rank(div(x,ts_mean(x,ws)),wl),reverse(ts_rank(y,ws)))",
+      "roles": {
+        "x": "volume",
+        "y": "return"
+      },
+      "applies_to": []
+    },
+    {
+      "id": "ac29a41d320bf6e98199",
+      "kind": "edit",
+      "family": "profitability",
+      "intent": "Compare the selected profitability expression with its long-window average, expressing the deviation as a signed relative gap.",
+      "template": "div(sub(anchor,ts_mean(anchor,wl)),add(abs(ts_mean(anchor,wl)),1))",
+      "roles": {},
+      "applies_to": [
+        "profitability"
+      ]
+    },
+    {
+      "id": "ac4ce4ceff4df198133b",
+      "kind": "edit",
+      "family": "volume",
+      "intent": "Measure whether current trading activity is unusually high relative to its own recent history by ranking activity against a short rolling window.",
+      "template": "ts_rank(anchor,ws)",
+      "roles": {},
+      "applies_to": [
+        "activity",
+        "amount",
+        "volume"
+      ]
+    },
+    {
+      "id": "ace29af90c7a0ee024cd",
+      "kind": "seed",
+      "family": "size",
+      "intent": "Test whether size and amount jointly drive short-window activity volatility.",
+      "template": "ts_var(mul(log(x),y),ws)",
+      "roles": {
+        "x": "size",
+        "y": "amount"
+      },
+      "applies_to": []
+    },
+    {
+      "id": "ae51184508f425e46e66",
+      "kind": "edit",
+      "family": "size",
+      "intent": "Scale the selected size expression by its long-window dispersion, producing a standardized size measure.",
+      "template": "div(anchor,ts_std(anchor,wl))",
+      "roles": {},
+      "applies_to": [
+        "size"
+      ]
+    },
+    {
+      "id": "af6c6cb13cefbdd7ddd3",
+      "kind": "edit",
+      "family": "size",
+      "intent": "Center the selected size expression by subtracting its long-window mean, isolating deviations from the firm's typical size level.",
+      "template": "sub(anchor,ts_mean(anchor,wl))",
+      "roles": {},
+      "applies_to": [
+        "size"
+      ]
+    },
+    {
+      "id": "b210e9209a9d34eb4f77",
+      "kind": "edit",
+      "family": "volume",
+      "intent": "Detect whether activity is rising alongside price movement by combining the sign of the return with the change in activity over a short window.",
+      "template": "mul(sign(x),delta(anchor,ws))",
+      "roles": {
+        "x": "return"
+      },
+      "applies_to": [
+        "activity",
+        "amount",
+        "volume"
+      ]
+    },
+    {
+      "id": "b315b73781f2c6eeb9d0",
+      "kind": "seed",
+      "family": "financial_quality",
+      "intent": "A resilience signal increases when a liquidity measure and an accounts measure move together over the long window and the liquidity level is high relative to its short-window history.",
+      "template": "add(ts_corr(x, y, wl), ts_rank(x, ws))",
+      "roles": {
+        "x": "liquidity",
+        "y": "accounts"
+      },
+      "applies_to": []
+    },
+    {
+      "id": "b480e1e290c15ff08353",
+      "kind": "seed",
+      "family": "reversal",
+      "intent": "Hypothesize that a liquidity dislocation from its recent reference reverses when balance-sheet strength is high relative to its long-window level.",
+      "template": "mul(reverse(sub(x,ts_mean(x,ws))),ts_rank(y,wl))",
+      "roles": {
+        "x": "liquidity",
+        "y": "balance"
+      },
+      "applies_to": []
+    },
+    {
+      "id": "b6b2ba0103cf8058ad69",
+      "kind": "seed",
+      "family": "financial_quality",
+      "intent": "A balance-sheet resilience signal rises when a balance-sheet quality measure is high relative to its own recent history and when its short-term change is positive.",
+      "template": "add(ts_rank(x, wl), sign(delta(y, ws)))",
+      "roles": {
+        "x": "balance",
+        "y": "balance"
+      },
+      "applies_to": []
+    },
+    {
+      "id": "b768c5456f29ad7f9cf9",
+      "kind": "edit",
+      "family": "liquidity",
+      "intent": "Measure trading intensity as the absolute short-window change in the selected liquidity expression, emphasizing the magnitude of recent activity shifts.",
+      "template": "abs(delta(anchor,ws))",
+      "roles": {},
+      "applies_to": [
+        "activity",
+        "amount",
+        "liquidity",
+        "volume"
+      ]
+    },
+    {
+      "id": "ba62e945c3fbe00e21bf",
+      "kind": "edit",
+      "family": "cashflow",
+      "intent": "Replace a raw cash-flow level with its short-window mean to reduce noise while preserving the signal.",
+      "template": "ts_mean(anchor,ws)",
+      "roles": {},
+      "applies_to": [
+        "cashflow"
+      ]
+    },
+    {
+      "id": "bd47ea4418eb1d3dd7cc",
+      "kind": "seed",
+      "family": "momentum",
+      "intent": "Relative strength is confirmed when a short-window price move aligns with a long-window activity trend.",
+      "template": "ts_corr(div(sub(x,delay(x,ws)),delay(x,ws)),ts_mean(y,wl),wl)",
+      "roles": {
+        "x": "price",
+        "y": "activity"
+      },
+      "applies_to": []
+    },
+    {
+      "id": "bf7e21b8b0579429d66a",
+      "kind": "seed",
+      "family": "size",
+      "intent": "Test whether size interacts with cashflow to predict short-window return reversal.",
+      "template": "reverse(ts_corr(log(x),y,ws))",
+      "roles": {
+        "x": "size",
+        "y": "cashflow"
+      },
+      "applies_to": []
+    },
+    {
+      "id": "c2984478e6d89116174d",
+      "kind": "edit",
+      "family": "cashflow",
+      "intent": "Take the absolute deviation of an existing cash-flow expression from its short-window mean to emphasize instability.",
+      "template": "abs(sub(anchor,ts_mean(anchor,ws)))",
+      "roles": {},
+      "applies_to": [
+        "any"
+      ]
+    },
+    {
+      "id": "c2d5e6928b3a16cc1bbc",
+      "kind": "edit",
+      "family": "volume",
+      "intent": "Express the price-volume relationship as the short-window correlation between returns and trading activity.",
+      "template": "ts_corr(x,anchor,ws)",
+      "roles": {
+        "x": "return"
+      },
+      "applies_to": [
+        "activity",
+        "amount",
+        "volume"
+      ]
+    },
+    {
+      "id": "c44d330506c00a289391",
+      "kind": "seed",
+      "family": "intraday",
+      "intent": "Test whether overnight gap direction interacts with recent return dispersion to predict intraday continuation.",
+      "template": "mul(sign(delta(x,1)),ts_rank(ts_std(y,wl),ws))",
+      "roles": {
+        "x": "price",
+        "y": "return"
+      },
+      "applies_to": []
+    },
+    {
+      "id": "c4b2684acd3b9f3df754",
+      "kind": "seed",
+      "family": "valuation",
+      "intent": "Relative value is more credible when the valuation signal is high relative to its own range and to a liquidity anchor.",
+      "template": "mul(ts_rank(x, wl), reverse(ts_rank(y, ws)))",
+      "roles": {
+        "x": "valuation",
+        "y": "liquidity"
+      },
+      "applies_to": []
+    },
+    {
+      "id": "c58859a0163827d8b55d",
+      "kind": "seed",
+      "family": "size",
+      "intent": "Test whether firm size amplifies the relationship between observable activity and valuation.",
+      "template": "ts_corr(mul(log(x),y),z,ws)",
+      "roles": {
+        "x": "size",
+        "y": "activity",
+        "z": "valuation"
+      },
+      "applies_to": []
+    },
+    {
+      "id": "c5e99f28d154d189ac7d",
+      "kind": "seed",
+      "family": "liquidity",
+      "intent": "Relative price dislocations widen when liquidity-adjusted turnover deviates from its long-window norm.",
+      "template": "sub(ts_rank(div(x,ts_mean(x,wl)),wl),ts_rank(y,ws))",
+      "roles": {
+        "x": "liquidity",
+        "y": "range"
+      },
+      "applies_to": []
+    },
+    {
+      "id": "c5f9ba3208986b8caf08",
+      "kind": "seed",
+      "family": "volume",
+      "intent": "Test whether abnormal trading activity relative to its own recent baseline predicts subsequent price-volume co-movement.",
+      "template": "ts_corr(delta(log(x),ws),ts_rank(y,wl),wl)",
+      "roles": {
+        "x": "activity",
+        "y": "volume"
+      },
+      "applies_to": []
+    },
+    {
+      "id": "c776f78df1a142eeae31",
+      "kind": "edit",
+      "family": "financial_quality",
+      "intent": "Replace a raw quality measure with its negative short-window volatility so the signal rewards stability.",
+      "template": "reverse(ts_std(anchor, ws))",
+      "roles": {},
+      "applies_to": [
+        "accounts",
+        "balance",
+        "cashflow",
+        "liquidity",
+        "profitability"
+      ]
+    },
+    {
+      "id": "cb335c1cb1bebfb9a2e2",
+      "kind": "seed",
+      "family": "volatility",
+      "intent": "Relate short-window return volatility to the co-movement of returns with activity.",
+      "template": "mul(ts_std(x,ws),ts_corr(x,y,ws))",
+      "roles": {
+        "x": "return",
+        "y": "activity"
+      },
+      "applies_to": []
+    },
+    {
+      "id": "cdf0b71bc9eadad4b2ee",
+      "kind": "edit",
+      "family": "profitability",
+      "intent": "Dampen the selected profitability expression by dividing it by its own short-window volatility, preserving sign while reducing unstable extremes.",
+      "template": "div(anchor,add(ts_std(anchor,ws),1))",
+      "roles": {},
+      "applies_to": [
+        "profitability"
+      ]
+    },
+    {
+      "id": "ce9821829147bb083366",
+      "kind": "seed",
+      "family": "size",
+      "intent": "Test whether size-scaled profitability differences persist over long windows.",
+      "template": "ts_mean(sub(y,div(z,log(x))),wl)",
+      "roles": {
+        "x": "size",
+        "y": "profitability",
+        "z": "valuation"
+      },
+      "applies_to": []
+    },
+    {
+      "id": "cf6152fde2d0c93d2ca8",
+      "kind": "edit",
+      "family": "cashflow",
+      "intent": "Normalize an existing cash-flow expression by its long-window dispersion to make it comparable across firms.",
+      "template": "div(anchor,add(ts_std(anchor,wl),1))",
+      "roles": {},
+      "applies_to": [
+        "balance",
+        "cashflow",
+        "profitability"
+      ]
+    },
+    {
+      "id": "cf830f0999c7677238f4",
+      "kind": "edit",
+      "family": "valuation",
+      "intent": "Replace the selected valuation signal with its deviation from its own long-window mean, preserving the anchor's scale while removing persistent level effects.",
+      "template": "sub(anchor,ts_mean(anchor,wl))",
+      "roles": {},
+      "applies_to": [
+        "valuation"
+      ]
+    },
+    {
+      "id": "d0467a76f1371ee346bf",
+      "kind": "edit",
+      "family": "profitability",
+      "intent": "Adjust the selected profitability expression by the short-window correlation between an activity field and a cashflow field, scaling it toward zero when the relationship is weak.",
+      "template": "mul(anchor,add(ts_corr(x,y,ws),1))",
+      "roles": {
+        "x": "activity",
+        "y": "cashflow"
+      },
+      "applies_to": [
+        "profitability"
+      ]
+    },
+    {
+      "id": "d08339c6e6c1411d91ef",
+      "kind": "edit",
+      "family": "liquidity",
+      "intent": "Capture turnover intensity as the selected liquidity expression divided by a related volume field, producing a normalized activity measure.",
+      "template": "div(anchor,x)",
+      "roles": {
+        "x": "volume"
+      },
+      "applies_to": [
+        "activity",
+        "amount",
+        "liquidity"
+      ]
+    },
+    {
+      "id": "d6d19fe1f6d93c53b5ce",
+      "kind": "seed",
+      "family": "intraday",
+      "intent": "Test whether the interaction of range expansion and turnover predicts intraday directional persistence.",
+      "template": "mul(sign(delta(x,ws)),ts_rank(div(y,ts_mean(y,wl)),ws))",
+      "roles": {
+        "x": "range",
+        "y": "amount"
+      },
+      "applies_to": []
+    },
+    {
+      "id": "d75a29cd735da36995a8",
+      "kind": "seed",
+      "family": "valuation",
+      "intent": "Relative valuation improves when a firm's value signal diverges persistently from its own recent history rather than from a single noisy observation.",
+      "template": "ts_rank(div(x, y), wl)",
+      "roles": {
+        "x": "valuation",
+        "y": "profitability"
+      },
+      "applies_to": []
+    },
+    {
+      "id": "dae4434c95111a665aeb",
+      "kind": "seed",
+      "family": "profitability",
+      "intent": "Operating efficiency is strongest when profitability rises while balance-sheet intensity falls.",
+      "template": "sub(ts_rank(x,ws),ts_rank(y,wl))",
+      "roles": {
+        "x": "profitability",
+        "y": "balance"
+      },
+      "applies_to": []
+    },
+    {
+      "id": "dce1a33f0167a6c80a6e",
+      "kind": "edit",
+      "family": "cashflow",
+      "intent": "Convert an existing cash-flow expression into a cross-sectional rank over the long window to reduce outlier influence.",
+      "template": "ts_rank(anchor,wl)",
+      "roles": {},
+      "applies_to": [
+        "cashflow",
+        "size",
+        "valuation"
+      ]
+    },
+    {
+      "id": "dd27c80bf27a1500e996",
+      "kind": "seed",
+      "family": "volume",
+      "intent": "Test whether activity surprises conditioned on valuation levels predict return-volume co-movement.",
+      "template": "ts_covariance(div(delta(x,ws),ts_std(x,wl)),mul(y,z),wl)",
+      "roles": {
+        "x": "activity",
+        "y": "valuation",
+        "z": "return"
+      },
+      "applies_to": []
+    },
+    {
+      "id": "dddbbe675582a44eb63c",
+      "kind": "edit",
+      "family": "size",
+      "intent": "Rank the selected size expression over a long window and multiply by a short-window activity rank to emphasize size-activity co-movement.",
+      "template": "mul(ts_rank(anchor,wl),ts_rank(x,ws))",
+      "roles": {
+        "x": "activity"
+      },
+      "applies_to": [
+        "activity",
+        "size"
+      ]
+    },
+    {
+      "id": "df37a63973a15514aa64",
+      "kind": "edit",
+      "family": "momentum",
+      "intent": "Capture acceleration by subtracting the short-window change from the long-window change, emphasizing recent improvement over the longer trend.",
+      "template": "sub(delta(anchor,ws),delta(anchor,wl))",
+      "roles": {},
+      "applies_to": [
+        "accounts",
+        "activity",
+        "amount",
+        "balance",
+        "cashflow",
+        "liquidity",
+        "price",
+        "profitability",
+        "return",
+        "size",
+        "valuation",
+        "volume"
+      ]
+    },
+    {
+      "id": "e0416c32902fc82738e1",
+      "kind": "edit",
+      "family": "volatility",
+      "intent": "Replace the anchored volatility expression with its sign to retain only directional information.",
+      "template": "sign(anchor)",
+      "roles": {},
+      "applies_to": [
+        "any"
+      ]
+    },
+    {
+      "id": "e328e9b8251f34bbad67",
+      "kind": "seed",
+      "family": "cashflow",
+      "intent": "Financing pressure is captured by the gap between cash generation and the accrual-based earnings base.",
+      "template": "div(sub(ts_mean(x,wl),ts_mean(y,wl)),add(ts_std(x,wl),1))",
+      "roles": {
+        "x": "cashflow",
+        "y": "profitability"
+      },
+      "applies_to": []
+    },
+    {
+      "id": "e52ef815231b048e7703",
+      "kind": "seed",
+      "family": "size",
+      "intent": "Test whether size and balance-sheet strength jointly explain cross-sectional return rank persistence.",
+      "template": "ts_rank(add(log(x),y),wl)",
+      "roles": {
+        "x": "size",
+        "y": "balance"
+      },
+      "applies_to": []
+    },
+    {
+      "id": "e53f3028b90df8ccc936",
+      "kind": "seed",
+      "family": "volatility",
+      "intent": "Capture the stability of recent price movements by comparing short-window range volatility with long-window range volatility.",
+      "template": "div(ts_std(sub(max(x,y),min(x,y)),ws),ts_std(sub(max(x,y),min(x,y)),wl))",
+      "roles": {
+        "x": "price",
+        "y": "price"
+      },
+      "applies_to": []
+    },
+    {
+      "id": "eabf5455a7fef685cd8f",
+      "kind": "seed",
+      "family": "intraday",
+      "intent": "Test whether volume-weighted price movement relative to recent volatility captures intraday momentum.",
+      "template": "ts_corr(mul(x,y),ts_mean(z,wl),ws)",
+      "roles": {
+        "x": "price",
+        "y": "volume",
+        "z": "return"
+      },
+      "applies_to": []
+    },
+    {
+      "id": "ed40436565bad5e19054",
+      "kind": "seed",
+      "family": "cashflow",
+      "intent": "Firms whose operating cash generation is persistently strong relative to their balance-sheet accrual base should be favored.",
+      "template": "div(ts_mean(x,ws),add(abs(ts_mean(y,wl)),1))",
+      "roles": {
+        "x": "cashflow",
+        "y": "balance"
+      },
+      "applies_to": []
+    },
+    {
+      "id": "ee6869d757c1e6404311",
+      "kind": "edit",
+      "family": "valuation",
+      "intent": "Replace the selected valuation signal with its short-window change relative to its long-window mean, isolating persistent shifts in the value signal.",
+      "template": "div(delta(anchor,ws),add(abs(ts_mean(anchor,wl)),1))",
+      "roles": {},
+      "applies_to": [
+        "valuation"
+      ]
+    },
+    {
+      "id": "f280298d347d3af1dab7",
+      "kind": "seed",
+      "family": "momentum",
+      "intent": "Competing horizons are compared by subtracting a long-window trend from a short-window trend in a dimensionless field.",
+      "template": "sub(ts_mean(x,ws),ts_mean(x,wl))",
+      "roles": {
+        "x": "profitability"
+      },
+      "applies_to": []
+    },
+    {
+      "id": "f381c5c4686876771b14",
+      "kind": "edit",
+      "family": "volume",
+      "intent": "Capture activity surprises as the deviation of current activity from its short-run average, normalized by recent activity variability.",
+      "template": "div(sub(anchor,ts_mean(anchor,ws)),add(ts_std(anchor,ws),1))",
+      "roles": {},
+      "applies_to": [
+        "activity",
+        "amount",
+        "volume"
+      ]
+    },
+    {
+      "id": "f5a4c9116e7bba90a700",
+      "kind": "seed",
+      "family": "cashflow",
+      "intent": "The covariance of cash generation with return dispersion captures the market's sensitivity to internal funding quality.",
+      "template": "ts_covariance(x,ts_std(y,ws),wl)",
+      "roles": {
+        "x": "cashflow",
+        "y": "return"
+      },
+      "applies_to": []
+    },
+    {
+      "id": "f631de4181bf82d7afb1",
+      "kind": "seed",
+      "family": "reversal",
+      "intent": "Hypothesize that a short-term return dislocation reverses when its correlation with amount is unusually low over the long window.",
+      "template": "mul(reverse(sub(x,ts_mean(x,ws))),reverse(ts_corr(x,y,wl)))",
+      "roles": {
+        "x": "return",
+        "y": "amount"
+      },
+      "applies_to": []
+    },
+    {
+      "id": "f6ca6b5612c1c3bbed8e",
+      "kind": "seed",
+      "family": "valuation",
+      "intent": "A valuation signal is more reliable when its short-run dispersion is small relative to its long-run dispersion.",
+      "template": "div(ts_std(x, ws), ts_std(x, wl))",
+      "roles": {
+        "x": "valuation"
+      },
+      "applies_to": []
+    },
+    {
+      "id": "f6f8f32c318eef4e4b8e",
+      "kind": "edit",
+      "family": "financial_quality",
+      "intent": "Replace a raw quality measure with its long-window rank so the signal reflects relative rather than absolute level.",
+      "template": "ts_rank(anchor, wl)",
+      "roles": {},
+      "applies_to": [
+        "accounts",
+        "balance",
+        "cashflow",
+        "liquidity",
+        "profitability"
+      ]
+    },
+    {
+      "id": "fd945f943f0b7629166d",
+      "kind": "edit",
+      "family": "liquidity",
+      "intent": "Express relative price dislocation as the short-window covariance between the selected price expression and a related return field.",
+      "template": "ts_covariance(anchor,x,ws)",
+      "roles": {
+        "x": "return"
+      },
+      "applies_to": [
+        "price",
+        "range"
+      ]
+    },
+    {
+      "id": "fde3ff80b7a611f02048",
+      "kind": "edit",
+      "family": "momentum",
+      "intent": "Combine competing short and long horizons by taking the minimum of their normalized trend strengths, requiring agreement across both horizons.",
+      "template": "min(div(delta(anchor,ws),ts_std(anchor,ws)),div(delta(anchor,wl),ts_std(anchor,wl)))",
+      "roles": {},
+      "applies_to": [
+        "accounts",
+        "activity",
+        "amount",
+        "balance",
+        "cashflow",
+        "liquidity",
+        "price",
+        "profitability",
+        "return",
+        "size",
+        "valuation",
+        "volume"
+      ]
+    },
+    {
+      "id": "fe6ddb2c98e15257352b",
+      "kind": "edit",
+      "family": "liquidity",
+      "intent": "Convert the anchored expression into a cross-sectional rank over a long window to reduce outlier sensitivity.",
+      "template": "ts_rank(anchor,wl)",
+      "roles": {},
+      "applies_to": [
+        "any"
+      ]
+    },
+    {
+      "id": "ff5dcd9bd43aa5c39fcb",
+      "kind": "seed",
+      "family": "intraday",
+      "intent": "Test whether price location relative to its long mean is moderated by short-term return volatility.",
+      "template": "div(sub(x,ts_mean(x,wl)),add(ts_std(y,ws),0.5))",
+      "roles": {
+        "x": "price",
+        "y": "return"
+      },
+      "applies_to": []
+    },
+    {
+      "id": "ffce4ff6a1c2720798cd",
+      "kind": "edit",
+      "family": "intraday",
+      "intent": "Replace the anchored expression with its sign to test only directional information.",
+      "template": "sign(anchor)",
+      "roles": {},
+      "applies_to": [
+        "any"
+      ]
+    }
+  ],
+  "rejected": [
+    {
+      "row": {
+        "kind": "edit",
+        "family": "momentum",
+        "intent": "Replace a raw short-window trend with its long-window rank to make the signal relative to its own history.",
+        "template": "ts_rank(ts_mean(x,ws),wl)",
+        "roles": {
+          "x": "any"
+        },
+        "applies_to": [
+          "any"
+        ]
+      },
+      "reason": "Unknown semantic field slot"
+    },
+    {
+      "row": {
+        "kind": "edit",
+        "family": "momentum",
+        "intent": "Convert a level-based trend into a relative-change trend by differencing against its delayed value.",
+        "template": "div(sub(ts_mean(x,ws),delay(ts_mean(x,ws),ws)),delay(ts_mean(x,ws),ws))",
+        "roles": {
+          "x": "any"
+        },
+        "applies_to": [
+          "any"
+        ]
+      },
+      "reason": "Unknown semantic field slot"
+    },
+    {
+      "row": {
+        "kind": "edit",
+        "family": "momentum",
+        "intent": "Add a long-window confirmation term to a short-window trend so the edited signal requires agreement across horizons.",
+        "template": "add(ts_mean(x,ws),ts_mean(x,wl))",
+        "roles": {
+          "x": "any"
+        },
+        "applies_to": [
+          "any"
+        ]
+      },
+      "reason": "Unknown semantic field slot"
+    },
+    {
+      "row": {
+        "kind": "edit",
+        "family": "momentum",
+        "intent": "Normalize a trend by its recent dispersion to reduce sensitivity to volatile fields.",
+        "template": "div(ts_mean(x,ws),ts_std(x,ws))",
+        "roles": {
+          "x": "any"
+        },
+        "applies_to": [
+          "any"
+        ]
+      },
+      "reason": "Unknown semantic field slot"
+    },
+    {
+      "row": {
+        "kind": "edit",
+        "family": "reversal",
+        "intent": "Replace a raw dislocation term with its negative so the plan expresses reversal rather than continuation.",
+        "template": "reverse(sub(x,ts_mean(x,ws)))",
+        "roles": {
+          "x": "price"
+        },
+        "applies_to": [
+          "price",
+          "return",
+          "range",
+          "valuation",
+          "liquidity"
+        ]
+      },
+      "reason": "Only edit plans use the anchor slot"
+    },
+    {
+      "row": {
+        "kind": "edit",
+        "family": "reversal",
+        "intent": "Normalize a dislocation by its long-window dispersion so the reversal signal is scale-free.",
+        "template": "div(sub(x,ts_mean(x,ws)),ts_std(x,wl))",
+        "roles": {
+          "x": "price"
+        },
+        "applies_to": [
+          "price",
+          "return",
+          "range",
+          "valuation",
+          "liquidity"
+        ]
+      },
+      "reason": "Only edit plans use the anchor slot"
+    },
+    {
+      "row": {
+        "kind": "edit",
+        "family": "reversal",
+        "intent": "Gate a reversal dislocation by a short-window rank of a confirming field to emphasize locally extreme reversals.",
+        "template": "mul(reverse(sub(x,ts_mean(x,ws))),ts_rank(y,ws))",
+        "roles": {
+          "x": "price",
+          "y": "volume"
+        },
+        "applies_to": [
+          "price",
+          "return",
+          "range",
+          "valuation",
+          "liquidity",
+          "activity",
+          "volume",
+          "amount"
+        ]
+      },
+      "reason": "Only edit plans use the anchor slot"
+    },
+    {
+      "row": {
+        "kind": "edit",
+        "family": "reversal",
+        "intent": "Dampen a reversal dislocation by long-window volatility of a confirming field so unstable contexts receive smaller weight.",
+        "template": "div(reverse(sub(x,ts_mean(x,ws))),add(1,ts_std(y,wl)))",
+        "roles": {
+          "x": "price",
+          "y": "activity"
+        },
+        "applies_to": [
+          "price",
+          "return",
+          "range",
+          "valuation",
+          "liquidity",
+          "activity",
+          "volume",
+          "amount"
+        ]
+      },
+      "reason": "Only edit plans use the anchor slot"
+    },
+    {
+      "row": {
+        "kind": "edit",
+        "family": "volume",
+        "intent": "Replace a raw activity level with its standardized surprise relative to a long rolling baseline.",
+        "template": "div(sub(x,ts_mean(x,wl)),ts_std(x,wl))",
+        "roles": {
+          "x": "activity"
+        },
+        "applies_to": [
+          "activity",
+          "volume",
+          "amount"
+        ]
+      },
+      "reason": "Only edit plans use the anchor slot"
+    },
+    {
+      "row": {
+        "kind": "edit",
+        "family": "volume",
+        "intent": "Convert a level-based activity expression into a short-horizon change to capture activity surprises.",
+        "template": "delta(x,ws)",
+        "roles": {
+          "x": "activity"
+        },
+        "applies_to": [
+          "activity",
+          "volume",
+          "amount"
+        ]
+      },
+      "reason": "Only edit plans use the anchor slot"
+    },
+    {
+      "row": {
+        "kind": "edit",
+        "family": "volume",
+        "intent": "Replace a raw volume expression with its cross-sectional rolling rank to make the signal scale-free.",
+        "template": "ts_rank(x,wl)",
+        "roles": {
+          "x": "volume"
+        },
+        "applies_to": [
+          "volume",
+          "amount",
+          "activity"
+        ]
+      },
+      "reason": "Only edit plans use the anchor slot"
+    },
+    {
+      "row": {
+        "kind": "edit",
+        "family": "volume",
+        "intent": "Replace a direct price-volume interaction with a rolling correlation to capture time-varying co-movement.",
+        "template": "ts_corr(x,y,wl)",
+        "roles": {
+          "x": "return",
+          "y": "volume"
+        },
+        "applies_to": [
+          "return",
+          "volume",
+          "activity",
+          "amount"
+        ]
+      },
+      "reason": "Only edit plans use the anchor slot"
+    },
+    {
+      "row": {
+        "kind": "edit",
+        "family": "liquidity",
+        "intent": "Replace the raw liquidity field with its deviation from a short rolling mean to isolate transient liquidity shocks.",
+        "template": "sub(x,ts_mean(x,ws))",
+        "roles": {
+          "x": "liquidity"
+        },
+        "applies_to": [
+          "liquidity",
+          "volume",
+          "amount",
+          "activity"
+        ]
+      },
+      "reason": "Only edit plans use the anchor slot"
+    },
+    {
+      "row": {
+        "kind": "edit",
+        "family": "valuation",
+        "intent": "Replace a raw valuation level with its long-window rank so the signal reflects persistent relative position.",
+        "template": "ts_rank(ts_mean(x, ws), wl)",
+        "roles": {
+          "x": "valuation"
+        },
+        "applies_to": [
+          "valuation"
+        ]
+      },
+      "reason": "Only edit plans use the anchor slot"
+    },
+    {
+      "row": {
+        "kind": "edit",
+        "family": "valuation",
+        "intent": "Replace a single-window valuation comparison with a short-versus-long baseline difference to emphasize persistent change.",
+        "template": "sub(ts_mean(x, ws), ts_mean(x, wl))",
+        "roles": {
+          "x": "valuation"
+        },
+        "applies_to": [
+          "valuation"
+        ]
+      },
+      "reason": "Only edit plans use the anchor slot"
+    },
+    {
+      "row": {
+        "kind": "edit",
+        "family": "valuation",
+        "intent": "Replace a raw valuation signal with a scale-normalized version using a profitability anchor to reduce size distortion.",
+        "template": "div(x, y)",
+        "roles": {
+          "x": "valuation",
+          "y": "profitability"
+        },
+        "applies_to": [
+          "valuation",
+          "profitability"
+        ]
+      },
+      "reason": "Only edit plans use the anchor slot"
+    },
+    {
+      "row": {
+        "kind": "edit",
+        "family": "valuation",
+        "intent": "Replace a valuation level with its deviation from a long-window mean so only persistent changes remain.",
+        "template": "sub(x, ts_mean(x, wl))",
+        "roles": {
+          "x": "valuation"
+        },
+        "applies_to": [
+          "valuation"
+        ]
+      },
+      "reason": "Only edit plans use the anchor slot"
+    },
+    {
+      "row": {
+        "kind": "edit",
+        "family": "profitability",
+        "intent": "Replace a raw profitability level with its short-window rank to emphasize relative improvement.",
+        "template": "ts_rank(ts_mean(x,ws),ws)",
+        "roles": {
+          "x": "profitability"
+        },
+        "applies_to": [
+          "profitability"
+        ]
+      },
+      "reason": "Only edit plans use the anchor slot"
+    },
+    {
+      "row": {
+        "kind": "edit",
+        "family": "profitability",
+        "intent": "Dampen an efficiency signal by dividing it by long-window dispersion to reduce noise.",
+        "template": "div(ts_mean(x,ws),add(ts_std(x,wl),1))",
+        "roles": {
+          "x": "activity"
+        },
+        "applies_to": [
+          "activity",
+          "profitability"
+        ]
+      },
+      "reason": "Only edit plans use the anchor slot"
+    },
+    {
+      "row": {
+        "kind": "edit",
+        "family": "profitability",
+        "intent": "Convert a level-based profitability expression into a change-based expression over a short window.",
+        "template": "delta(ts_mean(x,ws),ws)",
+        "roles": {
+          "x": "profitability"
+        },
+        "applies_to": [
+          "profitability",
+          "cashflow"
+        ]
+      },
+      "reason": "Only edit plans use the anchor slot"
+    },
+    {
+      "row": {
+        "kind": "edit",
+        "family": "profitability",
+        "intent": "Blend an existing profitability signal with a long-window rank of operating activity to add efficiency context.",
+        "template": "add(ts_rank(x,ws),ts_rank(y,wl))",
+        "roles": {
+          "x": "profitability",
+          "y": "activity"
+        },
+        "applies_to": [
+          "profitability",
+          "activity",
+          "any"
+        ]
+      },
+      "reason": "Only edit plans use the anchor slot"
+    },
+    {
+      "row": {
+        "kind": "edit",
+        "family": "size",
+        "intent": "Replace a raw size term with a log-transformed size term to reduce scale dominance.",
+        "template": "log(ts_mean(x,ws))",
+        "roles": {
+          "x": "size"
+        },
+        "applies_to": [
+          "size"
+        ]
+      },
+      "reason": "Only edit plans use the anchor slot"
+    },
+    {
+      "row": {
+        "kind": "edit",
+        "family": "size",
+        "intent": "Convert a size-activity interaction into a short-window correlation to capture co-movement rather than level.",
+        "template": "ts_corr(log(x),y,ws)",
+        "roles": {
+          "x": "size",
+          "y": "activity"
+        },
+        "applies_to": [
+          "size",
+          "activity"
+        ]
+      },
+      "reason": "Only edit plans use the anchor slot"
+    },
+    {
+      "row": {
+        "kind": "edit",
+        "family": "size",
+        "intent": "Replace a level-based size expression with a long-window rank to make the signal cross-sectionally comparable.",
+        "template": "ts_rank(log(x),wl)",
+        "roles": {
+          "x": "size"
+        },
+        "applies_to": [
+          "size"
+        ]
+      },
+      "reason": "Only edit plans use the anchor slot"
+    },
+    {
+      "row": {
+        "kind": "edit",
+        "family": "size",
+        "intent": "Replace a static size interaction with a delayed difference to capture changes in the size-conditioned signal.",
+        "template": "delta(mul(log(x),y),ws)",
+        "roles": {
+          "x": "size",
+          "y": "activity"
+        },
+        "applies_to": [
+          "size",
+          "activity"
+        ]
+      },
+      "reason": "Only edit plans use the anchor slot"
+    },
+    {
+      "row": {
+        "kind": "edit",
+        "family": "interaction",
+        "intent": "Replace a raw two-field interaction with its short-window rank so the signal becomes locally comparable across time.",
+        "template": "ts_rank(ts_corr(x, y, ws), wl)",
+        "roles": {
+          "x": "return",
+          "y": "volume"
+        },
+        "applies_to": [
+          "return",
+          "volume",
+          "activity",
+          "amount"
+        ]
+      },
+      "reason": "Only edit plans use the anchor slot"
+    },
+    {
+      "row": {
+        "kind": "edit",
+        "family": "interaction",
+        "intent": "Normalize an existing two-field interaction by the long-window dispersion of one field to reduce scale dependence.",
+        "template": "div(ts_covariance(x, y, ws), add(ts_std(x, wl), 1))",
+        "roles": {
+          "x": "valuation",
+          "y": "profitability"
+        },
+        "applies_to": [
+          "valuation",
+          "profitability",
+          "balance",
+          "cashflow"
+        ]
+      },
+      "reason": "Only edit plans use the anchor slot"
+    },
+    {
+      "row": {
+        "kind": "edit",
+        "family": "interaction",
+        "intent": "Convert an existing two-field interaction into a short-minus-long contrast to isolate changes in the interaction regime.",
+        "template": "sub(ts_corr(x, y, ws), ts_corr(x, y, wl))",
+        "roles": {
+          "x": "price",
+          "y": "activity"
+        },
+        "applies_to": [
+          "any"
+        ]
+      },
+      "reason": "Only edit plans use the anchor slot"
+    },
+    {
+      "row": {
+        "kind": "edit",
+        "family": "interaction",
+        "intent": "Replace an existing two-field interaction with the minimum of their absolute long-window deviations to emphasize the binding constraint.",
+        "template": "min(abs(sub(x, ts_mean(x, wl))), abs(sub(y, ts_mean(y, wl))))",
+        "roles": {
+          "x": "liquidity",
+          "y": "size"
+        },
+        "applies_to": [
+          "liquidity",
+          "size",
+          "accounts",
+          "range"
+        ]
+      },
+      "reason": "Only edit plans use the anchor slot"
+    },
+    {
+      "row": {
+        "kind": "edit",
+        "family": "contextual_editing",
+        "intent": "Replace the selected expression with its deviation from its long-window mean, preserving the original expression as the anchor.",
+        "template": "sub(anchor,ts_mean(anchor,wl))",
+        "roles": {},
+        "applies_to": [
+          "any"
+        ]
+      },
+      "reason": "Invalid guidance kind, family or natural-language intent"
+    },
+    {
+      "row": {
+        "kind": "edit",
+        "family": "contextual_editing",
+        "intent": "Scale the selected expression by the short-window rank of a related activity field, keeping the anchor as the base signal.",
+        "template": "mul(anchor,ts_rank(x,ws))",
+        "roles": {
+          "x": "activity"
+        },
+        "applies_to": [
+          "return",
+          "price"
+        ]
+      },
+      "reason": "Invalid guidance kind, family or natural-language intent"
+    },
+    {
+      "row": {
+        "kind": "edit",
+        "family": "contextual_editing",
+        "intent": "Blend the selected expression with the long-window mean of a related liquidity field, using equal weighting.",
+        "template": "add(anchor,mul(0.5,ts_mean(x,wl)))",
+        "roles": {
+          "x": "liquidity"
+        },
+        "applies_to": [
+          "return",
+          "valuation"
+        ]
+      },
+      "reason": "Invalid guidance kind, family or natural-language intent"
+    },
+    {
+      "row": {
+        "kind": "edit",
+        "family": "contextual_editing",
+        "intent": "Dampen the selected expression by dividing it by one plus the absolute short-window change in a related volume field.",
+        "template": "div(anchor,add(1,abs(delta(x,ws))))",
+        "roles": {
+          "x": "volume"
+        },
+        "applies_to": [
+          "return",
+          "price"
+        ]
+      },
+      "reason": "Invalid guidance kind, family or natural-language intent"
+    }
+  ],
+  "requested_seed_plans": 96,
+  "requested_edit_plans": 48,
+  "repair_errors": {},
+  "repair_requested": 29
+}

@@ -1,0 +1,157 @@
+{
+  "prompt": "Develop language-guided plans for the research topic valuation: relative valuation and persistent changes in value signals. Return exactly 8 seed plans and 4 edit plans, all family='valuation'. Each seed plan should have a distinct abstract operator structure. Give most seed plans two different semantic field slots and both short and long window slots where sensible, so valid fields and windows can be instantiated locally in many ways. Use different economic mechanisms rather than only changing numeric windows. Edit plans must have different transformations and contextual applicability. Use at most three named field slots per plan. Avoid constants or identities that make the signal trivial. Describe the hypothesis or intended edit in one short sentence. Allowed semantic field groups: price, return, range, activity, volume, amount, valuation, profitability, balance, cashflow, size, accounts, liquidity. Use placeholders x, y, z only; roles maps each used field placeholder to one field group. The local compiler binds a placeholder to an available field in that group. All field groups except price (price units), volume (shares) and amount (price times shares) are treated as dimensionless by this grammar. Use matching units for add, sub, min, max. Allowed operators: abs, sign, reverse, log, add, sub, mul, div, max, min, ts_mean, ts_std, ts_var, delay, delta, ts_corr, ts_covariance, ts_rank. Unary abs/sign/reverse/log take one expression, binary arithmetic takes two expressions. ts_mean/ts_std/ts_var/delay/delta/ts_rank take (expression, window); ts_corr/ts_covariance take (left,right,window). Windows may be integer 1, 5, 10, 20, 40 or placeholders ws (short) and wl (long), only in the final argument of rolling operations. Constants are -1,-0.5,0,0.5,1,2. Abstract programs use function-call notation and at most 15 tree nodes before anchor expansion. No code, additional operators, field names, or literal future observations. For kind seed, use at least one role and no anchor; applies_to must be []. For kind edit, include the entire current subexpression as anchor, possibly repeated, and specify applies_to as semantic field groups, or ['any'] when generally applicable. The natural-language intent must describe the actual transformation accurately. An item is {kind, family, intent, template, roles, applies_to}. Return {\"guides\":[...]} only.",
+  "system": "You translate economic hypotheses and editing instructions into abstract typed program plans. Bind semantic roles to placeholders, never use security observations, prices, future returns, actual security codes, or proprietary data. Return JSON.",
+  "model": "deepseek-flash",
+  "request_id": "c5b2233f-da3b-4ae2-a645-d039f0e3dd2e",
+  "usage": {
+    "prompt_tokens": 596,
+    "completion_tokens": 803,
+    "total_tokens": 1399,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "prompt_cache_hit_tokens": 0,
+    "prompt_cache_miss_tokens": 596
+  },
+  "finish_reason": "stop",
+  "result": {
+    "guides": [
+      {
+        "kind": "seed",
+        "family": "valuation",
+        "intent": "Relative valuation improves when a firm's value signal diverges persistently from its own recent history rather than from a single noisy observation.",
+        "template": "ts_rank(div(x, y), wl)",
+        "roles": {
+          "x": "valuation",
+          "y": "profitability"
+        },
+        "applies_to": []
+      },
+      {
+        "kind": "seed",
+        "family": "valuation",
+        "intent": "A valuation gap is more informative when the value signal and a fundamental scale move in opposite directions over a long window.",
+        "template": "ts_corr(x, y, wl)",
+        "roles": {
+          "x": "valuation",
+          "y": "size"
+        },
+        "applies_to": []
+      },
+      {
+        "kind": "seed",
+        "family": "valuation",
+        "intent": "Persistent changes in relative value are captured by comparing a short-window value level with its long-window baseline.",
+        "template": "sub(ts_mean(x, ws), ts_mean(x, wl))",
+        "roles": {
+          "x": "valuation"
+        },
+        "applies_to": []
+      },
+      {
+        "kind": "seed",
+        "family": "valuation",
+        "intent": "A valuation signal is more reliable when its short-run dispersion is small relative to its long-run dispersion.",
+        "template": "div(ts_std(x, ws), ts_std(x, wl))",
+        "roles": {
+          "x": "valuation"
+        },
+        "applies_to": []
+      },
+      {
+        "kind": "seed",
+        "family": "valuation",
+        "intent": "Relative valuation should reward value signals that are stable in level but improving against a cashflow anchor.",
+        "template": "add(ts_rank(x, wl), ts_rank(div(x, y), ws))",
+        "roles": {
+          "x": "valuation",
+          "y": "cashflow"
+        },
+        "applies_to": []
+      },
+      {
+        "kind": "seed",
+        "family": "valuation",
+        "intent": "A persistent value change is stronger when the value signal rises while its balance-sheet anchor does not.",
+        "template": "sub(delta(x, wl), delta(y, wl))",
+        "roles": {
+          "x": "valuation",
+          "y": "balance"
+        },
+        "applies_to": []
+      },
+      {
+        "kind": "seed",
+        "family": "valuation",
+        "intent": "Relative value is more credible when the valuation signal is high relative to its own range and to a liquidity anchor.",
+        "template": "mul(ts_rank(x, wl), reverse(ts_rank(y, ws)))",
+        "roles": {
+          "x": "valuation",
+          "y": "liquidity"
+        },
+        "applies_to": []
+      },
+      {
+        "kind": "seed",
+        "family": "valuation",
+        "intent": "A valuation signal is more informative when its long-window trend is confirmed by a short-window return response.",
+        "template": "ts_covariance(delta(x, wl), y, ws)",
+        "roles": {
+          "x": "valuation",
+          "y": "return"
+        },
+        "applies_to": []
+      },
+      {
+        "kind": "edit",
+        "family": "valuation",
+        "intent": "Replace a raw valuation level with its long-window rank so the signal reflects persistent relative position.",
+        "template": "ts_rank(ts_mean(x, ws), wl)",
+        "roles": {
+          "x": "valuation"
+        },
+        "applies_to": [
+          "valuation"
+        ]
+      },
+      {
+        "kind": "edit",
+        "family": "valuation",
+        "intent": "Replace a single-window valuation comparison with a short-versus-long baseline difference to emphasize persistent change.",
+        "template": "sub(ts_mean(x, ws), ts_mean(x, wl))",
+        "roles": {
+          "x": "valuation"
+        },
+        "applies_to": [
+          "valuation"
+        ]
+      },
+      {
+        "kind": "edit",
+        "family": "valuation",
+        "intent": "Replace a raw valuation signal with a scale-normalized version using a profitability anchor to reduce size distortion.",
+        "template": "div(x, y)",
+        "roles": {
+          "x": "valuation",
+          "y": "profitability"
+        },
+        "applies_to": [
+          "valuation",
+          "profitability"
+        ]
+      },
+      {
+        "kind": "edit",
+        "family": "valuation",
+        "intent": "Replace a valuation level with its deviation from a long-window mean so only persistent changes remain.",
+        "template": "sub(x, ts_mean(x, wl))",
+        "roles": {
+          "x": "valuation"
+        },
+        "applies_to": [
+          "valuation"
+        ]
+      }
+    ]
+  }
+}

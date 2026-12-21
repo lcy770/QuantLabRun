@@ -1,0 +1,67 @@
+{
+  "prompt": "Translate 4 distinct contextual editing intentions for size: firm size, float and interactions with observable activity into reusable abstract plans. Every output must be kind='edit' and include the literal identifier anchor inside its template. anchor represents the entire selected input subexpression, is NOT a field slot, and is NEVER listed in roles. For example template='sub(anchor,ts_mean(anchor,wl))', roles={}, applies_to=['return']; or template='mul(anchor,ts_rank(x,ws))', roles={'x':'activity'}, applies_to=['return','price']. Use these only as format illustrations; write different transformations specific to the requested economic family. Vary operators and context. Use x, y, z only for new fields. Allowed semantic field groups: price, return, range, activity, volume, amount, valuation, profitability, balance, cashflow, size, accounts, liquidity. Use placeholders x, y, z only; roles maps each used field placeholder to one field group. The local compiler binds a placeholder to an available field in that group. All field groups except price (price units), volume (shares) and amount (price times shares) are treated as dimensionless by this grammar. Use matching units for add, sub, min, max. Allowed operators: abs, sign, reverse, log, add, sub, mul, div, max, min, ts_mean, ts_std, ts_var, delay, delta, ts_corr, ts_covariance, ts_rank. Unary abs/sign/reverse/log take one expression, binary arithmetic takes two expressions. ts_mean/ts_std/ts_var/delay/delta/ts_rank take (expression, window); ts_corr/ts_covariance take (left,right,window). Windows may be integer 1, 5, 10, 20, 40 or placeholders ws (short) and wl (long), only in the final argument of rolling operations. Constants are -1,-0.5,0,0.5,1,2. Abstract programs use function-call notation and at most 15 tree nodes before anchor expansion. No code, additional operators, field names, or literal future observations. For kind seed, use at least one role and no anchor; applies_to must be []. For kind edit, include the entire current subexpression as anchor, possibly repeated, and specify applies_to as semantic field groups, or ['any'] when generally applicable. The natural-language intent must describe the actual transformation accurately. An item is {kind, family, intent, template, roles, applies_to}. Return {\"guides\":[...]} only.",
+  "system": "You translate economic hypotheses and editing instructions into abstract typed program plans. Bind semantic roles to placeholders, never use security observations, prices, future returns, actual security codes, or proprietary data. Return JSON.",
+  "model": "deepseek-flash",
+  "request_id": "d565881e-145a-4e15-80a7-53e248c02880",
+  "usage": {
+    "prompt_tokens": 615,
+    "completion_tokens": 260,
+    "total_tokens": 875,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "prompt_cache_hit_tokens": 0,
+    "prompt_cache_miss_tokens": 615
+  },
+  "finish_reason": "stop",
+  "result": {
+    "guides": [
+      {
+        "kind": "edit",
+        "family": "size",
+        "intent": "Center the selected size expression by subtracting its long-window mean, isolating deviations from the firm's typical size level.",
+        "template": "sub(anchor,ts_mean(anchor,wl))",
+        "roles": {},
+        "applies_to": [
+          "size"
+        ]
+      },
+      {
+        "kind": "edit",
+        "family": "size",
+        "intent": "Scale the selected size expression by its long-window dispersion, producing a standardized size measure.",
+        "template": "div(anchor,ts_std(anchor,wl))",
+        "roles": {},
+        "applies_to": [
+          "size"
+        ]
+      },
+      {
+        "kind": "edit",
+        "family": "size",
+        "intent": "Combine the selected size expression with a short-window activity measure to capture size-activity interaction.",
+        "template": "mul(anchor,ts_mean(x,ws))",
+        "roles": {
+          "x": "activity"
+        },
+        "applies_to": [
+          "size",
+          "activity"
+        ]
+      },
+      {
+        "kind": "edit",
+        "family": "size",
+        "intent": "Rank the selected size expression over a long window and multiply by a short-window activity rank to emphasize size-activity co-movement.",
+        "template": "mul(ts_rank(anchor,wl),ts_rank(x,ws))",
+        "roles": {
+          "x": "activity"
+        },
+        "applies_to": [
+          "size",
+          "activity"
+        ]
+      }
+    ]
+  }
+}

@@ -311,7 +311,21 @@ class RedesignedGenerator(LongGenerator):
             self.optimizer=torch.optim.Adam(self.policy.parameters(),lr=config["lower"]["learning_rate"])
 
     def warm_start(self, state):
-        missing,extra=self.policy.load_state_dict(state["policy"],strict=False)
+        weights = state["policy"]
+        if self.config["lower"].get("proposal_mode") == "language":
+            # The new bank has different formula IDs. Old ID embeddings cannot
+            # be assigned to unrelated formulas by their row numbers.
+            weights = dict(weights)
+            weights["starter.ids.weight"] = self.policy.starter.ids.weight.detach().clone()
+            editor_init = self.config["lower"].get("language_editor_init")
+            if editor_init:
+                editor_weights = torch.load(editor_init, map_location="cpu", weights_only=True)
+                expected = self.policy.editor.state_dict()
+                if any(name not in expected or value.shape != expected[name].shape
+                       for name, value in editor_weights.items()):
+                    raise ValueError("Language denoising checkpoint is incompatible with the editor")
+                weights.update({"editor." + name: value for name, value in editor_weights.items()})
+        missing,extra=self.policy.load_state_dict(weights,strict=False)
         if extra or any(not n.startswith(("starter.discovered_encoder.","editor.critic_numeric.")) for n in missing):
             raise ValueError(f"Incompatible lower warm start: {missing}, {extra}")
 

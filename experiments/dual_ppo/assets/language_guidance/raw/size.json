@@ -1,0 +1,164 @@
+{
+  "prompt": "Develop language-guided plans for the research topic size: firm size, float and interactions with observable activity. Return exactly 8 seed plans and 4 edit plans, all family='size'. Each seed plan should have a distinct abstract operator structure. Give most seed plans two different semantic field slots and both short and long window slots where sensible, so valid fields and windows can be instantiated locally in many ways. Use different economic mechanisms rather than only changing numeric windows. Edit plans must have different transformations and contextual applicability. Use at most three named field slots per plan. Avoid constants or identities that make the signal trivial. Describe the hypothesis or intended edit in one short sentence. Allowed semantic field groups: price, return, range, activity, volume, amount, valuation, profitability, balance, cashflow, size, accounts, liquidity. Use placeholders x, y, z only; roles maps each used field placeholder to one field group. The local compiler binds a placeholder to an available field in that group. All field groups except price (price units), volume (shares) and amount (price times shares) are treated as dimensionless by this grammar. Use matching units for add, sub, min, max. Allowed operators: abs, sign, reverse, log, add, sub, mul, div, max, min, ts_mean, ts_std, ts_var, delay, delta, ts_corr, ts_covariance, ts_rank. Unary abs/sign/reverse/log take one expression, binary arithmetic takes two expressions. ts_mean/ts_std/ts_var/delay/delta/ts_rank take (expression, window); ts_corr/ts_covariance take (left,right,window). Windows may be integer 1, 5, 10, 20, 40 or placeholders ws (short) and wl (long), only in the final argument of rolling operations. Constants are -1,-0.5,0,0.5,1,2. Abstract programs use function-call notation and at most 15 tree nodes before anchor expansion. No code, additional operators, field names, or literal future observations. For kind seed, use at least one role and no anchor; applies_to must be []. For kind edit, include the entire current subexpression as anchor, possibly repeated, and specify applies_to as semantic field groups, or ['any'] when generally applicable. The natural-language intent must describe the actual transformation accurately. An item is {kind, family, intent, template, roles, applies_to}. Return {\"guides\":[...]} only.",
+  "system": "You translate economic hypotheses and editing instructions into abstract typed program plans. Bind semantic roles to placeholders, never use security observations, prices, future returns, actual security codes, or proprietary data. Return JSON.",
+  "model": "deepseek-flash",
+  "request_id": "a8265695-a96a-4333-839d-3134991fd167",
+  "usage": {
+    "prompt_tokens": 597,
+    "completion_tokens": 737,
+    "total_tokens": 1334,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "prompt_cache_hit_tokens": 0,
+    "prompt_cache_miss_tokens": 597
+  },
+  "finish_reason": "stop",
+  "result": {
+    "guides": [
+      {
+        "kind": "seed",
+        "family": "size",
+        "intent": "Test whether firm size amplifies the relationship between observable activity and valuation.",
+        "template": "ts_corr(mul(log(x),y),z,ws)",
+        "roles": {
+          "x": "size",
+          "y": "activity",
+          "z": "valuation"
+        },
+        "applies_to": []
+      },
+      {
+        "kind": "seed",
+        "family": "size",
+        "intent": "Test whether larger firms show stronger co-movement between activity and liquidity over a long window.",
+        "template": "ts_corr(log(x),mul(y,z),wl)",
+        "roles": {
+          "x": "size",
+          "y": "activity",
+          "z": "liquidity"
+        },
+        "applies_to": []
+      },
+      {
+        "kind": "seed",
+        "family": "size",
+        "intent": "Test whether size-conditioned activity predicts subsequent range expansion.",
+        "template": "ts_mean(mul(delta(log(x),ws),y),wl)",
+        "roles": {
+          "x": "size",
+          "y": "activity"
+        },
+        "applies_to": []
+      },
+      {
+        "kind": "seed",
+        "family": "size",
+        "intent": "Test whether the interaction of size and volume produces persistent return dispersion.",
+        "template": "ts_std(mul(log(x),y),wl)",
+        "roles": {
+          "x": "size",
+          "y": "volume"
+        },
+        "applies_to": []
+      },
+      {
+        "kind": "seed",
+        "family": "size",
+        "intent": "Test whether size and balance-sheet strength jointly explain cross-sectional return rank persistence.",
+        "template": "ts_rank(add(log(x),y),wl)",
+        "roles": {
+          "x": "size",
+          "y": "balance"
+        },
+        "applies_to": []
+      },
+      {
+        "kind": "seed",
+        "family": "size",
+        "intent": "Test whether size interacts with cashflow to predict short-window return reversal.",
+        "template": "reverse(ts_corr(log(x),y,ws))",
+        "roles": {
+          "x": "size",
+          "y": "cashflow"
+        },
+        "applies_to": []
+      },
+      {
+        "kind": "seed",
+        "family": "size",
+        "intent": "Test whether size-scaled profitability differences persist over long windows.",
+        "template": "ts_mean(sub(y,div(z,log(x))),wl)",
+        "roles": {
+          "x": "size",
+          "y": "profitability",
+          "z": "valuation"
+        },
+        "applies_to": []
+      },
+      {
+        "kind": "seed",
+        "family": "size",
+        "intent": "Test whether size and amount jointly drive short-window activity volatility.",
+        "template": "ts_var(mul(log(x),y),ws)",
+        "roles": {
+          "x": "size",
+          "y": "amount"
+        },
+        "applies_to": []
+      },
+      {
+        "kind": "edit",
+        "family": "size",
+        "intent": "Replace a raw size term with a log-transformed size term to reduce scale dominance.",
+        "template": "log(ts_mean(x,ws))",
+        "roles": {
+          "x": "size"
+        },
+        "applies_to": [
+          "size"
+        ]
+      },
+      {
+        "kind": "edit",
+        "family": "size",
+        "intent": "Convert a size-activity interaction into a short-window correlation to capture co-movement rather than level.",
+        "template": "ts_corr(log(x),y,ws)",
+        "roles": {
+          "x": "size",
+          "y": "activity"
+        },
+        "applies_to": [
+          "size",
+          "activity"
+        ]
+      },
+      {
+        "kind": "edit",
+        "family": "size",
+        "intent": "Replace a level-based size expression with a long-window rank to make the signal cross-sectionally comparable.",
+        "template": "ts_rank(log(x),wl)",
+        "roles": {
+          "x": "size"
+        },
+        "applies_to": [
+          "size"
+        ]
+      },
+      {
+        "kind": "edit",
+        "family": "size",
+        "intent": "Replace a static size interaction with a delayed difference to capture changes in the size-conditioned signal.",
+        "template": "delta(mul(log(x),y),ws)",
+        "roles": {
+          "x": "size",
+          "y": "activity"
+        },
+        "applies_to": [
+          "size",
+          "activity"
+        ]
+      }
+    ]
+  }
+}

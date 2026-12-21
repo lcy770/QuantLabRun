@@ -1,0 +1,165 @@
+{
+  "prompt": "Develop language-guided plans for the research topic profitability: operating efficiency and profitability. Return exactly 8 seed plans and 4 edit plans, all family='profitability'. Each seed plan should have a distinct abstract operator structure. Give most seed plans two different semantic field slots and both short and long window slots where sensible, so valid fields and windows can be instantiated locally in many ways. Use different economic mechanisms rather than only changing numeric windows. Edit plans must have different transformations and contextual applicability. Use at most three named field slots per plan. Avoid constants or identities that make the signal trivial. Describe the hypothesis or intended edit in one short sentence. Allowed semantic field groups: price, return, range, activity, volume, amount, valuation, profitability, balance, cashflow, size, accounts, liquidity. Use placeholders x, y, z only; roles maps each used field placeholder to one field group. The local compiler binds a placeholder to an available field in that group. All field groups except price (price units), volume (shares) and amount (price times shares) are treated as dimensionless by this grammar. Use matching units for add, sub, min, max. Allowed operators: abs, sign, reverse, log, add, sub, mul, div, max, min, ts_mean, ts_std, ts_var, delay, delta, ts_corr, ts_covariance, ts_rank. Unary abs/sign/reverse/log take one expression, binary arithmetic takes two expressions. ts_mean/ts_std/ts_var/delay/delta/ts_rank take (expression, window); ts_corr/ts_covariance take (left,right,window). Windows may be integer 1, 5, 10, 20, 40 or placeholders ws (short) and wl (long), only in the final argument of rolling operations. Constants are -1,-0.5,0,0.5,1,2. Abstract programs use function-call notation and at most 15 tree nodes before anchor expansion. No code, additional operators, field names, or literal future observations. For kind seed, use at least one role and no anchor; applies_to must be []. For kind edit, include the entire current subexpression as anchor, possibly repeated, and specify applies_to as semantic field groups, or ['any'] when generally applicable. The natural-language intent must describe the actual transformation accurately. An item is {kind, family, intent, template, roles, applies_to}. Return {\"guides\":[...]} only.",
+  "system": "You translate economic hypotheses and editing instructions into abstract typed program plans. Bind semantic roles to placeholders, never use security observations, prices, future returns, actual security codes, or proprietary data. Return JSON.",
+  "model": "deepseek-flash",
+  "request_id": "8f6060f1-fa35-45ac-abd8-1d4f8b11f97b",
+  "usage": {
+    "prompt_tokens": 593,
+    "completion_tokens": 828,
+    "total_tokens": 1421,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "prompt_cache_hit_tokens": 0,
+    "prompt_cache_miss_tokens": 593
+  },
+  "finish_reason": "stop",
+  "result": {
+    "guides": [
+      {
+        "kind": "seed",
+        "family": "profitability",
+        "intent": "Firms whose operating efficiency improves relative to their own history tend to sustain higher profitability.",
+        "template": "ts_rank(div(x,add(y,1)),ws)",
+        "roles": {
+          "x": "profitability",
+          "y": "activity"
+        },
+        "applies_to": []
+      },
+      {
+        "kind": "seed",
+        "family": "profitability",
+        "intent": "Profitability is more persistent when operating activity is stable relative to its long-run level.",
+        "template": "mul(ts_rank(x,ws),reverse(ts_std(y,wl)))",
+        "roles": {
+          "x": "profitability",
+          "y": "activity"
+        },
+        "applies_to": []
+      },
+      {
+        "kind": "seed",
+        "family": "profitability",
+        "intent": "High profitability combined with efficient asset turnover signals durable operating efficiency.",
+        "template": "mul(ts_rank(x,ws),ts_rank(div(y,add(z,1)),wl))",
+        "roles": {
+          "x": "profitability",
+          "y": "activity",
+          "z": "balance"
+        },
+        "applies_to": []
+      },
+      {
+        "kind": "seed",
+        "family": "profitability",
+        "intent": "Profitability gains that are accompanied by improving cash conversion are more likely to persist.",
+        "template": "ts_corr(x,delta(y,ws),wl)",
+        "roles": {
+          "x": "profitability",
+          "y": "cashflow"
+        },
+        "applies_to": []
+      },
+      {
+        "kind": "seed",
+        "family": "profitability",
+        "intent": "Operating efficiency is strongest when profitability rises while balance-sheet intensity falls.",
+        "template": "sub(ts_rank(x,ws),ts_rank(y,wl))",
+        "roles": {
+          "x": "profitability",
+          "y": "balance"
+        },
+        "applies_to": []
+      },
+      {
+        "kind": "seed",
+        "family": "profitability",
+        "intent": "Profitability relative to valuation is more informative when operating activity is unusually high.",
+        "template": "mul(div(x,add(abs(y),1)),ts_rank(z,ws))",
+        "roles": {
+          "x": "profitability",
+          "y": "valuation",
+          "z": "activity"
+        },
+        "applies_to": []
+      },
+      {
+        "kind": "seed",
+        "family": "profitability",
+        "intent": "Stable profitability with low dispersion in operating efficiency indicates a reliable efficiency-driven earnings stream.",
+        "template": "div(ts_mean(x,wl),add(ts_std(y,wl),1))",
+        "roles": {
+          "x": "profitability",
+          "y": "activity"
+        },
+        "applies_to": []
+      },
+      {
+        "kind": "seed",
+        "family": "profitability",
+        "intent": "Profitability improvements are more credible when they coincide with rising liquidity and activity.",
+        "template": "mul(ts_rank(delta(x,ws),wl),ts_rank(add(y,z),ws))",
+        "roles": {
+          "x": "profitability",
+          "y": "liquidity",
+          "z": "activity"
+        },
+        "applies_to": []
+      },
+      {
+        "kind": "edit",
+        "family": "profitability",
+        "intent": "Replace a raw profitability level with its short-window rank to emphasize relative improvement.",
+        "template": "ts_rank(ts_mean(x,ws),ws)",
+        "roles": {
+          "x": "profitability"
+        },
+        "applies_to": [
+          "profitability"
+        ]
+      },
+      {
+        "kind": "edit",
+        "family": "profitability",
+        "intent": "Dampen an efficiency signal by dividing it by long-window dispersion to reduce noise.",
+        "template": "div(ts_mean(x,ws),add(ts_std(x,wl),1))",
+        "roles": {
+          "x": "activity"
+        },
+        "applies_to": [
+          "activity",
+          "profitability"
+        ]
+      },
+      {
+        "kind": "edit",
+        "family": "profitability",
+        "intent": "Convert a level-based profitability expression into a change-based expression over a short window.",
+        "template": "delta(ts_mean(x,ws),ws)",
+        "roles": {
+          "x": "profitability"
+        },
+        "applies_to": [
+          "profitability",
+          "cashflow"
+        ]
+      },
+      {
+        "kind": "edit",
+        "family": "profitability",
+        "intent": "Blend an existing profitability signal with a long-window rank of operating activity to add efficiency context.",
+        "template": "add(ts_rank(x,ws),ts_rank(y,wl))",
+        "roles": {
+          "x": "profitability",
+          "y": "activity"
+        },
+        "applies_to": [
+          "profitability",
+          "activity",
+          "any"
+        ]
+      }
+    ]
+  }
+}

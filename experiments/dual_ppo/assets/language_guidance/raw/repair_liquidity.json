@@ -1,0 +1,215 @@
+{
+  "prompt": "Translate 1 distinct contextual editing intentions for liquidity: turnover, trading intensity and relative price dislocations into reusable abstract plans. Every output must be kind='edit' and include the literal identifier anchor inside its template. anchor represents the entire selected input subexpression, is NOT a field slot, and is NEVER listed in roles. For example template='sub(anchor,ts_mean(anchor,wl))', roles={}, applies_to=['return']; or template='mul(anchor,ts_rank(x,ws))', roles={'x':'activity'}, applies_to=['return','price']. Use these only as format illustrations; write different transformations specific to the requested economic family. Vary operators and context. Use x, y, z only for new fields. Allowed semantic field groups: price, return, range, activity, volume, amount, valuation, profitability, balance, cashflow, size, accounts, liquidity. Use placeholders x, y, z only; roles maps each used field placeholder to one field group. The local compiler binds a placeholder to an available field in that group. All field groups except price (price units), volume (shares) and amount (price times shares) are treated as dimensionless by this grammar. Use matching units for add, sub, min, max. Allowed operators: abs, sign, reverse, log, add, sub, mul, div, max, min, ts_mean, ts_std, ts_var, delay, delta, ts_corr, ts_covariance, ts_rank. Unary abs/sign/reverse/log take one expression, binary arithmetic takes two expressions. ts_mean/ts_std/ts_var/delay/delta/ts_rank take (expression, window); ts_corr/ts_covariance take (left,right,window). Windows may be integer 1, 5, 10, 20, 40 or placeholders ws (short) and wl (long), only in the final argument of rolling operations. Constants are -1,-0.5,0,0.5,1,2. Abstract programs use function-call notation and at most 15 tree nodes before anchor expansion. No code, additional operators, field names, or literal future observations. For kind seed, use at least one role and no anchor; applies_to must be []. For kind edit, include the entire current subexpression as anchor, possibly repeated, and specify applies_to as semantic field groups, or ['any'] when generally applicable. The natural-language intent must describe the actual transformation accurately. An item is {kind, family, intent, template, roles, applies_to}. Return {\"guides\":[...]} only.",
+  "system": "You translate economic hypotheses and editing instructions into abstract typed program plans. Bind semantic roles to placeholders, never use security observations, prices, future returns, actual security codes, or proprietary data. Return JSON.",
+  "model": "deepseek-flash",
+  "request_id": "eb0fdbe2-8923-4811-801d-ff62339ddb76",
+  "usage": {
+    "prompt_tokens": 615,
+    "completion_tokens": 1048,
+    "total_tokens": 1663,
+    "prompt_tokens_details": {
+      "cached_tokens": 384
+    },
+    "prompt_cache_hit_tokens": 384,
+    "prompt_cache_miss_tokens": 231
+  },
+  "finish_reason": "stop",
+  "result": {
+    "guides": [
+      {
+        "kind": "edit",
+        "family": "liquidity",
+        "intent": "Measure turnover by scaling the selected liquidity expression by its own short-window mean, emphasizing deviations from typical trading activity.",
+        "template": "div(anchor,ts_mean(anchor,ws))",
+        "roles": {},
+        "applies_to": [
+          "liquidity",
+          "activity",
+          "volume",
+          "amount"
+        ]
+      },
+      {
+        "kind": "edit",
+        "family": "liquidity",
+        "intent": "Capture trading intensity as the short-window rank of the selected liquidity expression, producing a bounded relative measure of recent activity.",
+        "template": "ts_rank(anchor,ws)",
+        "roles": {},
+        "applies_to": [
+          "liquidity",
+          "activity",
+          "volume",
+          "amount"
+        ]
+      },
+      {
+        "kind": "edit",
+        "family": "liquidity",
+        "intent": "Express relative price dislocation by comparing the selected price expression with its long-window mean and normalizing by its long-window variability.",
+        "template": "div(sub(anchor,ts_mean(anchor,wl)),ts_std(anchor,wl))",
+        "roles": {},
+        "applies_to": [
+          "price",
+          "return",
+          "range"
+        ]
+      },
+      {
+        "kind": "edit",
+        "family": "liquidity",
+        "intent": "Measure turnover intensity as the selected liquidity expression relative to its long-window average, highlighting unusually high or low trading activity.",
+        "template": "div(anchor,ts_mean(anchor,wl))",
+        "roles": {},
+        "applies_to": [
+          "liquidity",
+          "activity",
+          "volume",
+          "amount"
+        ]
+      },
+      {
+        "kind": "edit",
+        "family": "liquidity",
+        "intent": "Capture relative price dislocation by ranking the selected price expression over a long window, yielding a bounded position within its recent range.",
+        "template": "ts_rank(anchor,wl)",
+        "roles": {},
+        "applies_to": [
+          "price",
+          "return",
+          "range"
+        ]
+      },
+      {
+        "kind": "edit",
+        "family": "liquidity",
+        "intent": "Measure trading intensity as the absolute short-window change in the selected liquidity expression, emphasizing the magnitude of recent activity shifts.",
+        "template": "abs(delta(anchor,ws))",
+        "roles": {},
+        "applies_to": [
+          "liquidity",
+          "activity",
+          "volume",
+          "amount"
+        ]
+      },
+      {
+        "kind": "edit",
+        "family": "liquidity",
+        "intent": "Express relative price dislocation as the selected price expression minus its short-window mean, scaled by its short-window standard deviation.",
+        "template": "div(sub(anchor,ts_mean(anchor,ws)),ts_std(anchor,ws))",
+        "roles": {},
+        "applies_to": [
+          "price",
+          "return",
+          "range"
+        ]
+      },
+      {
+        "kind": "edit",
+        "family": "liquidity",
+        "intent": "Capture turnover by comparing the selected liquidity expression with its delayed short-window value, normalized by the delayed level.",
+        "template": "div(sub(anchor,delay(anchor,ws)),delay(anchor,ws))",
+        "roles": {},
+        "applies_to": [
+          "liquidity",
+          "activity",
+          "volume",
+          "amount"
+        ]
+      },
+      {
+        "kind": "edit",
+        "family": "liquidity",
+        "intent": "Measure trading intensity as the short-window correlation between the selected liquidity expression and a related activity field.",
+        "template": "ts_corr(anchor,x,ws)",
+        "roles": {
+          "x": "activity"
+        },
+        "applies_to": [
+          "liquidity",
+          "volume",
+          "amount"
+        ]
+      },
+      {
+        "kind": "edit",
+        "family": "liquidity",
+        "intent": "Express relative price dislocation by comparing the selected price expression with a related return field over a long window.",
+        "template": "ts_corr(anchor,x,wl)",
+        "roles": {
+          "x": "return"
+        },
+        "applies_to": [
+          "price",
+          "range"
+        ]
+      },
+      {
+        "kind": "edit",
+        "family": "liquidity",
+        "intent": "Capture turnover intensity as the selected liquidity expression divided by a related volume field, producing a normalized activity measure.",
+        "template": "div(anchor,x)",
+        "roles": {
+          "x": "volume"
+        },
+        "applies_to": [
+          "liquidity",
+          "activity",
+          "amount"
+        ]
+      },
+      {
+        "kind": "edit",
+        "family": "liquidity",
+        "intent": "Measure relative price dislocation as the selected price expression divided by a related range field, normalizing price movement by its recent range.",
+        "template": "div(anchor,x)",
+        "roles": {
+          "x": "range"
+        },
+        "applies_to": [
+          "price",
+          "return"
+        ]
+      },
+      {
+        "kind": "edit",
+        "family": "liquidity",
+        "intent": "Capture trading intensity as the short-window standard deviation of the selected liquidity expression, measuring variability in recent activity.",
+        "template": "ts_std(anchor,ws)",
+        "roles": {},
+        "applies_to": [
+          "liquidity",
+          "activity",
+          "volume",
+          "amount"
+        ]
+      },
+      {
+        "kind": "edit",
+        "family": "liquidity",
+        "intent": "Express relative price dislocation as the short-window covariance between the selected price expression and a related return field.",
+        "template": "ts_covariance(anchor,x,ws)",
+        "roles": {
+          "x": "return"
+        },
+        "applies_to": [
+          "price",
+          "range"
+        ]
+      },
+      {
+        "kind": "edit",
+        "family": "liquidity",
+        "intent": "Measure turnover by scaling the selected liquidity expression by the reciprocal of its long-window mean, emphasizing relative activity versus its typical level.",
+        "template": "div(anchor,ts_mean(anchor,wl))",
+        "roles": {},
+        "applies_to": [
+          "liquidity",
+          "activity",
+          "volume",
+          "amount"
+        ]
+      }
+    ]
+  }
+}

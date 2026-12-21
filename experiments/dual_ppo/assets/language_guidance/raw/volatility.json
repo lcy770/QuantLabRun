@@ -1,0 +1,147 @@
+{
+  "prompt": "Develop language-guided plans for the research topic volatility: risk, dispersion and the stability of recent movements. Return exactly 8 seed plans and 4 edit plans, all family='volatility'. Each seed plan should have a distinct abstract operator structure. Give most seed plans two different semantic field slots and both short and long window slots where sensible, so valid fields and windows can be instantiated locally in many ways. Use different economic mechanisms rather than only changing numeric windows. Edit plans must have different transformations and contextual applicability. Use at most three named field slots per plan. Avoid constants or identities that make the signal trivial. Describe the hypothesis or intended edit in one short sentence. Allowed semantic field groups: price, return, range, activity, volume, amount, valuation, profitability, balance, cashflow, size, accounts, liquidity. Use placeholders x, y, z only; roles maps each used field placeholder to one field group. The local compiler binds a placeholder to an available field in that group. All field groups except price (price units), volume (shares) and amount (price times shares) are treated as dimensionless by this grammar. Use matching units for add, sub, min, max. Allowed operators: abs, sign, reverse, log, add, sub, mul, div, max, min, ts_mean, ts_std, ts_var, delay, delta, ts_corr, ts_covariance, ts_rank. Unary abs/sign/reverse/log take one expression, binary arithmetic takes two expressions. ts_mean/ts_std/ts_var/delay/delta/ts_rank take (expression, window); ts_corr/ts_covariance take (left,right,window). Windows may be integer 1, 5, 10, 20, 40 or placeholders ws (short) and wl (long), only in the final argument of rolling operations. Constants are -1,-0.5,0,0.5,1,2. Abstract programs use function-call notation and at most 15 tree nodes before anchor expansion. No code, additional operators, field names, or literal future observations. For kind seed, use at least one role and no anchor; applies_to must be []. For kind edit, include the entire current subexpression as anchor, possibly repeated, and specify applies_to as semantic field groups, or ['any'] when generally applicable. The natural-language intent must describe the actual transformation accurately. An item is {kind, family, intent, template, roles, applies_to}. Return {\"guides\":[...]} only.",
+  "system": "You translate economic hypotheses and editing instructions into abstract typed program plans. Bind semantic roles to placeholders, never use security observations, prices, future returns, actual security codes, or proprietary data. Return JSON.",
+  "model": "deepseek-flash",
+  "request_id": "48634052-e921-416b-89bd-b4fd90be374f",
+  "usage": {
+    "prompt_tokens": 598,
+    "completion_tokens": 779,
+    "total_tokens": 1377,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "prompt_cache_hit_tokens": 0,
+    "prompt_cache_miss_tokens": 598
+  },
+  "finish_reason": "stop",
+  "result": {
+    "guides": [
+      {
+        "kind": "seed",
+        "family": "volatility",
+        "intent": "Measure whether recent return dispersion is high relative to its longer-run level.",
+        "template": "div(ts_std(x,ws),ts_mean(ts_std(x,wl),wl))",
+        "roles": {
+          "x": "return"
+        },
+        "applies_to": []
+      },
+      {
+        "kind": "seed",
+        "family": "volatility",
+        "intent": "Capture the stability of recent price movements by comparing short-window range volatility with long-window range volatility.",
+        "template": "div(ts_std(sub(max(x,y),min(x,y)),ws),ts_std(sub(max(x,y),min(x,y)),wl))",
+        "roles": {
+          "x": "price",
+          "y": "price"
+        },
+        "applies_to": []
+      },
+      {
+        "kind": "seed",
+        "family": "volatility",
+        "intent": "Relate short-window return volatility to the co-movement of returns with activity.",
+        "template": "mul(ts_std(x,ws),ts_corr(x,y,ws))",
+        "roles": {
+          "x": "return",
+          "y": "activity"
+        },
+        "applies_to": []
+      },
+      {
+        "kind": "seed",
+        "family": "volatility",
+        "intent": "Assess whether volume dispersion amplifies recent return volatility.",
+        "template": "mul(ts_std(x,ws),ts_std(y,ws))",
+        "roles": {
+          "x": "return",
+          "y": "volume"
+        },
+        "applies_to": []
+      },
+      {
+        "kind": "seed",
+        "family": "volatility",
+        "intent": "Compare short-window return volatility with long-window return volatility after ranking each series.",
+        "template": "sub(ts_rank(ts_std(x,ws),wl),ts_rank(ts_std(x,wl),wl))",
+        "roles": {
+          "x": "return"
+        },
+        "applies_to": []
+      },
+      {
+        "kind": "seed",
+        "family": "volatility",
+        "intent": "Measure how much short-window return volatility exceeds its long-window average.",
+        "template": "sub(ts_std(x,ws),ts_mean(ts_std(x,wl),wl))",
+        "roles": {
+          "x": "return"
+        },
+        "applies_to": []
+      },
+      {
+        "kind": "seed",
+        "family": "volatility",
+        "intent": "Capture the covariance between short-window return dispersion and liquidity dispersion.",
+        "template": "ts_covariance(ts_std(x,ws),ts_std(y,ws),wl)",
+        "roles": {
+          "x": "return",
+          "y": "liquidity"
+        },
+        "applies_to": []
+      },
+      {
+        "kind": "seed",
+        "family": "volatility",
+        "intent": "Relate short-window range volatility to long-window range volatility and activity co-movement.",
+        "template": "mul(div(ts_std(sub(max(x,y),min(x,y)),ws),ts_std(sub(max(x,y),min(x,y)),wl)),ts_corr(x,z,ws))",
+        "roles": {
+          "x": "price",
+          "y": "price",
+          "z": "activity"
+        },
+        "applies_to": []
+      },
+      {
+        "kind": "edit",
+        "family": "volatility",
+        "intent": "Replace the anchored volatility expression with its absolute value to emphasize magnitude.",
+        "template": "abs(anchor)",
+        "roles": {},
+        "applies_to": [
+          "any"
+        ]
+      },
+      {
+        "kind": "edit",
+        "family": "volatility",
+        "intent": "Replace the anchored volatility expression with its sign to retain only directional information.",
+        "template": "sign(anchor)",
+        "roles": {},
+        "applies_to": [
+          "any"
+        ]
+      },
+      {
+        "kind": "edit",
+        "family": "volatility",
+        "intent": "Replace the anchored volatility expression with its negative to reverse the direction of the signal.",
+        "template": "reverse(anchor)",
+        "roles": {},
+        "applies_to": [
+          "any"
+        ]
+      },
+      {
+        "kind": "edit",
+        "family": "volatility",
+        "intent": "Replace the anchored volatility expression with its long-window time-series rank to make it comparable across contexts.",
+        "template": "ts_rank(anchor,wl)",
+        "roles": {},
+        "applies_to": [
+          "any"
+        ]
+      }
+    ]
+  }
+}

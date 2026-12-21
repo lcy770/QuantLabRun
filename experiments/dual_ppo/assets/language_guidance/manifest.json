@@ -1,0 +1,140 @@
+{
+  "schema": "language-guided factor programs v1",
+  "generation_model": "deepseek-flash",
+  "archive_size_per_pool": 3000,
+  "families": 12,
+  "per_family": 250,
+  "seed_plans": 96,
+  "edit_plans": 57,
+  "generation_source": "offline language-model requests, no financial labels",
+  "files": {
+    "grammar_csi300.json": {
+      "bytes": 2553,
+      "sha256": "046fcc07746d0284a4ad13e824e3e532bae75d019b221ac6e2e76bd6e643d851"
+    },
+    "grammar_csi500.json": {
+      "bytes": 2551,
+      "sha256": "e17e97d190c978f00b2074e1980c041dc266886a3588c8354e5e30b64f8a1cb5"
+    },
+    "guides.json": {
+      "bytes": 80779,
+      "sha256": "dd029681decded8a3d90d3bbb259aefeb09bb73516c1e7b51314fea4415fc357"
+    },
+    "raw/cashflow.json": {
+      "bytes": 7552,
+      "sha256": "e5018747e5889b6d6581e73606e90f95aa09cc182fe7cffeb7486e0b6e7b4efa"
+    },
+    "raw/financial_quality.json": {
+      "bytes": 8514,
+      "sha256": "2c7641be5b0d7a1c4d77d00e1c14973fa2bb802ecf63605d5751593c6d17fbf3"
+    },
+    "raw/guides.json": {
+      "bytes": 80779,
+      "sha256": "dd029681decded8a3d90d3bbb259aefeb09bb73516c1e7b51314fea4415fc357"
+    },
+    "raw/interaction.json": {
+      "bytes": 8425,
+      "sha256": "32c0cd3bc142d7efb37db1750f594621991178bf24cefee0ee7a0f4f3b33b96a"
+    },
+    "raw/intraday.json": {
+      "bytes": 7385,
+      "sha256": "f48d356c2cc0cc3d8ca8485bc82810b5152ee12a2c6aa4900a811e7bd499e1b8"
+    },
+    "raw/liquidity.json": {
+      "bytes": 7786,
+      "sha256": "0e3243335823d8959966dbd2384052929bc39f96fa1ab3efa317d4511202067d"
+    },
+    "raw/momentum.json": {
+      "bytes": 7739,
+      "sha256": "e02cc442a361f7c5b1996e3a56d0fb77a56fda4d20133c98c98f0fe2fff60494"
+    },
+    "raw/profitability.json": {
+      "bytes": 7842,
+      "sha256": "c2fe4c428d17b2ec312acedc45d6474138866a89d7d1d859f610cf5d2e411293"
+    },
+    "raw/repair_interaction.json": {
+      "bytes": 4625,
+      "sha256": "e26579aec754f8e7a595c038c6db77af398d0086abc866cc8e2c413d9a94f4a5"
+    },
+    "raw/repair_liquidity.json": {
+      "bytes": 9532,
+      "sha256": "ca54e538394a57e392bd544765734caa2d00e8c34c9733e704e7913b1e6d15d2"
+    },
+    "raw/repair_momentum.json": {
+      "bytes": 5562,
+      "sha256": "4aaa9ddae189c3fcc1c7350fb2323cf84fa8a3dfd869ff3037162b3d01595949"
+    },
+    "raw/repair_profitability.json": {
+      "bytes": 4724,
+      "sha256": "d16008a8aa1a882728950a73e6d0e00a962b9105e0c1fb14ee0ab8c466fed9e6"
+    },
+    "raw/repair_reversal.json": {
+      "bytes": 4842,
+      "sha256": "287c2e1b53500ff9b0fee509ebed4a995b07d7d88f58e74c9deeda24d97db14f"
+    },
+    "raw/repair_size.json": {
+      "bytes": 4511,
+      "sha256": "57a809e313a4da2b683a34a8ebee3b53fac7e7077a4b09db1c70bdacdb38a2b8"
+    },
+    "raw/repair_valuation.json": {
+      "bytes": 4654,
+      "sha256": "d9ae8222905773a1f604356ede363a7d32e02ff08af6430b0f2868eb371a22a6"
+    },
+    "raw/repair_volume.json": {
+      "bytes": 4718,
+      "sha256": "fc9181698a62f4aa6627b53ddadbf3ede1561ce5e7ce8fd49246b823c1c8cc4a"
+    },
+    "raw/reversal.json": {
+      "bytes": 8425,
+      "sha256": "7c9335058acadca2ca25b20b14d659b1382fa858f2d03e9c819d0deebf459a54"
+    },
+    "raw/size.json": {
+      "bytes": 7378,
+      "sha256": "de4c77864d60a16f6aae2dec38d40c0b633a47aba5fc64702205c2eb4d061267"
+    },
+    "raw/translation_challenge_direct.json": {
+      "bytes": 10551,
+      "sha256": "d13204e38a43db301e02c33201d635d78ce1e41f52910eb4c494d8f5d98ad3fc"
+    },
+    "raw/translation_challenge_guided.json": {
+      "bytes": 19894,
+      "sha256": "eed4065361cb23e130cedac7010f721801456e4a227886278479bf75ac0dc5b7"
+    },
+    "raw/translation_challenge_reference.json": {
+      "bytes": 8769,
+      "sha256": "98441c8d24bb7d63c9806604f89ca10c2d190addf8e77b3c1df8899521fde205"
+    },
+    "raw/translation_direct.json": {
+      "bytes": 10800,
+      "sha256": "808f1d5bc274be63e8422aabbed3521aa33229989a65e73283085472dfb1dee8"
+    },
+    "raw/translation_guided.json": {
+      "bytes": 20326,
+      "sha256": "b59df518339ed4cd596386d5b6180e926e2dc9a750b9831d08f9b5f289d8900f"
+    },
+    "raw/translation_reference.json": {
+      "bytes": 8673,
+      "sha256": "115fc6edcf08c511ecd719b50d96f1b71a24508e00c633ef615404f46e6fcfa2"
+    },
+    "raw/valuation.json": {
+      "bytes": 7698,
+      "sha256": "667b2c866e57c9165384ee43e6dbfa765ea10173e34f073458ca270103e8f1c5"
+    },
+    "raw/volatility.json": {
+      "bytes": 7267,
+      "sha256": "5e4ab75a844668852853f7c8c69dffe8195a56c398f4e8758a284719294430cc"
+    },
+    "raw/volume.json": {
+      "bytes": 7898,
+      "sha256": "87b73d0dd36fcd1eb44775f790aabd50932c7670fa0d30c1c5a93ff6e6c82f9c"
+    },
+    "seeds_csi300.jsonl": {
+      "bytes": 2599078,
+      "sha256": "4fda030d86d16fcd3673cc271effd24977514413d95dfd50d94294b90fef1052"
+    },
+    "seeds_csi500.jsonl": {
+      "bytes": 2694509,
+      "sha256": "6891337972a0ef8285e6794b8c730af1ff6488278dc9c9067d91d3561ff15324"
+    }
+  }
+}

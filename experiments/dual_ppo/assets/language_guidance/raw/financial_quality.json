@@ -1,0 +1,165 @@
+{
+  "prompt": "Develop language-guided plans for the research topic financial_quality: balance-sheet resilience and accounting relationships. Return exactly 8 seed plans and 4 edit plans, all family='financial_quality'. Each seed plan should have a distinct abstract operator structure. Give most seed plans two different semantic field slots and both short and long window slots where sensible, so valid fields and windows can be instantiated locally in many ways. Use different economic mechanisms rather than only changing numeric windows. Edit plans must have different transformations and contextual applicability. Use at most three named field slots per plan. Avoid constants or identities that make the signal trivial. Describe the hypothesis or intended edit in one short sentence. Allowed semantic field groups: price, return, range, activity, volume, amount, valuation, profitability, balance, cashflow, size, accounts, liquidity. Use placeholders x, y, z only; roles maps each used field placeholder to one field group. The local compiler binds a placeholder to an available field in that group. All field groups except price (price units), volume (shares) and amount (price times shares) are treated as dimensionless by this grammar. Use matching units for add, sub, min, max. Allowed operators: abs, sign, reverse, log, add, sub, mul, div, max, min, ts_mean, ts_std, ts_var, delay, delta, ts_corr, ts_covariance, ts_rank. Unary abs/sign/reverse/log take one expression, binary arithmetic takes two expressions. ts_mean/ts_std/ts_var/delay/delta/ts_rank take (expression, window); ts_corr/ts_covariance take (left,right,window). Windows may be integer 1, 5, 10, 20, 40 or placeholders ws (short) and wl (long), only in the final argument of rolling operations. Constants are -1,-0.5,0,0.5,1,2. Abstract programs use function-call notation and at most 15 tree nodes before anchor expansion. No code, additional operators, field names, or literal future observations. For kind seed, use at least one role and no anchor; applies_to must be []. For kind edit, include the entire current subexpression as anchor, possibly repeated, and specify applies_to as semantic field groups, or ['any'] when generally applicable. The natural-language intent must describe the actual transformation accurately. An item is {kind, family, intent, template, roles, applies_to}. Return {\"guides\":[...]} only.",
+  "system": "You translate economic hypotheses and editing instructions into abstract typed program plans. Bind semantic roles to placeholders, never use security observations, prices, future returns, actual security codes, or proprietary data. Return JSON.",
+  "model": "deepseek-flash",
+  "request_id": "cc061ee3-9e66-4551-859d-e64480914937",
+  "usage": {
+    "prompt_tokens": 599,
+    "completion_tokens": 976,
+    "total_tokens": 1575,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "prompt_cache_hit_tokens": 0,
+    "prompt_cache_miss_tokens": 599
+  },
+  "finish_reason": "stop",
+  "result": {
+    "guides": [
+      {
+        "kind": "seed",
+        "family": "financial_quality",
+        "intent": "A balance-sheet resilience signal rises when a balance-sheet quality measure is high relative to its own recent history and when its short-term change is positive.",
+        "template": "add(ts_rank(x, wl), sign(delta(y, ws)))",
+        "roles": {
+          "x": "balance",
+          "y": "balance"
+        },
+        "applies_to": []
+      },
+      {
+        "kind": "seed",
+        "family": "financial_quality",
+        "intent": "A resilience signal strengthens when a cashflow-based quality measure is stable over the long window and its short-window level is above its long-window average.",
+        "template": "add(reverse(ts_std(x, wl)), sub(ts_mean(y, ws), ts_mean(y, wl)))",
+        "roles": {
+          "x": "cashflow",
+          "y": "cashflow"
+        },
+        "applies_to": []
+      },
+      {
+        "kind": "seed",
+        "family": "financial_quality",
+        "intent": "A quality signal is higher when a profitability measure is persistently positive and a balance-sheet measure is not deteriorating over the short window.",
+        "template": "add(sign(ts_mean(x, wl)), reverse(delta(y, ws)))",
+        "roles": {
+          "x": "profitability",
+          "y": "balance"
+        },
+        "applies_to": []
+      },
+      {
+        "kind": "seed",
+        "family": "financial_quality",
+        "intent": "A resilience signal increases when a liquidity measure and an accounts measure move together over the long window and the liquidity level is high relative to its short-window history.",
+        "template": "add(ts_corr(x, y, wl), ts_rank(x, ws))",
+        "roles": {
+          "x": "liquidity",
+          "y": "accounts"
+        },
+        "applies_to": []
+      },
+      {
+        "kind": "seed",
+        "family": "financial_quality",
+        "intent": "A quality signal is stronger when a balance-sheet measure is high relative to its long-window average and a cashflow measure is less volatile over the short window.",
+        "template": "add(sub(x, ts_mean(x, wl)), reverse(ts_std(y, ws)))",
+        "roles": {
+          "x": "balance",
+          "y": "cashflow"
+        },
+        "applies_to": []
+      },
+      {
+        "kind": "seed",
+        "family": "financial_quality",
+        "intent": "A resilience signal rises when a profitability measure is above its long-window mean and a liquidity measure is above its short-window mean.",
+        "template": "add(sub(x, ts_mean(x, wl)), sub(y, ts_mean(y, ws)))",
+        "roles": {
+          "x": "profitability",
+          "y": "liquidity"
+        },
+        "applies_to": []
+      },
+      {
+        "kind": "seed",
+        "family": "financial_quality",
+        "intent": "A quality signal is higher when a balance-sheet measure and a cashflow measure are positively correlated over the long window and the balance-sheet measure is stable over the short window.",
+        "template": "add(ts_corr(x, y, wl), reverse(ts_std(x, ws)))",
+        "roles": {
+          "x": "balance",
+          "y": "cashflow"
+        },
+        "applies_to": []
+      },
+      {
+        "kind": "seed",
+        "family": "financial_quality",
+        "intent": "A resilience signal strengthens when a liquidity measure is high relative to its long-window history and an accounts measure is high relative to its short-window history.",
+        "template": "add(ts_rank(x, wl), ts_rank(y, ws))",
+        "roles": {
+          "x": "liquidity",
+          "y": "accounts"
+        },
+        "applies_to": []
+      },
+      {
+        "kind": "edit",
+        "family": "financial_quality",
+        "intent": "Replace a raw quality measure with its long-window rank so the signal reflects relative rather than absolute level.",
+        "template": "ts_rank(anchor, wl)",
+        "roles": {},
+        "applies_to": [
+          "balance",
+          "cashflow",
+          "profitability",
+          "liquidity",
+          "accounts"
+        ]
+      },
+      {
+        "kind": "edit",
+        "family": "financial_quality",
+        "intent": "Replace a raw quality measure with its short-window change so the signal reflects recent improvement or deterioration.",
+        "template": "delta(anchor, ws)",
+        "roles": {},
+        "applies_to": [
+          "balance",
+          "cashflow",
+          "profitability",
+          "liquidity",
+          "accounts"
+        ]
+      },
+      {
+        "kind": "edit",
+        "family": "financial_quality",
+        "intent": "Replace a raw quality measure with its negative short-window volatility so the signal rewards stability.",
+        "template": "reverse(ts_std(anchor, ws))",
+        "roles": {},
+        "applies_to": [
+          "balance",
+          "cashflow",
+          "profitability",
+          "liquidity",
+          "accounts"
+        ]
+      },
+      {
+        "kind": "edit",
+        "family": "financial_quality",
+        "intent": "Replace a raw quality measure with its deviation from its long-window mean so the signal reflects relative strength.",
+        "template": "sub(anchor, ts_mean(anchor, wl))",
+        "roles": {},
+        "applies_to": [
+          "balance",
+          "cashflow",
+          "profitability",
+          "liquidity",
+          "accounts"
+        ]
+      }
+    ]
+  }
+}

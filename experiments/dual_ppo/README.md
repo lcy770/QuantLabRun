@@ -2,6 +2,34 @@
 
 本目录提供五组实验的可迁移模板、公共公式库和股票名单。所有命令在仓库根目录运行。Windows PowerShell 与 Linux shell 均可执行下方逐行命令。
 
+
+## 自然语言引导、离散 Diffusion 与双层 PPO（2026-12-21）
+
+新增的语言引导将经济假设及编辑指令解析为带语义字段角色的抽象程序。当前引导库含96条起点模板和57条复合编辑模板。按股票池文法进行本地字段、窗口绑定，得到每池3,000条不同且文法合法的起始程序（12类各250条）。此处起始程序为训练搜索的候选，预测有效性仍按各窗口阈值评价。
+
+- assets/language_guidance/ 保存实际 LLM 指导库、原始文本请求与解析响应、两池文法及3,000条起始程序。manifest.json 记录文件 SHA256。
+- language_guidance.py 实现语义角色绑定、类型与文法检验、动态状态下的复合编辑候选检索。
+- language_guidance_study.py 进行自然语言指令执行一致性、模板分离的两步去噪和配对历史搜索试验。
+- language_schema_study.py 检查跨股票池与字段缺失后的模板复用。
+- language_guided_train.py 连接修订版奖励、100次续采样、独立 Critic 更新及上下层交替训练。新库起点身份嵌入重新初始化。
+
+训练和评价沿用本机冻结的股票池面板、既有父模型及时间协议。先迁移 var/ 中的对应面板、协议、父检查点及去噪编辑器检查点，并校验文件路径。安装 requirements-experiments.txt 后可直接校验随仓库提供的语言模板和起始库：
+
+```powershell
+python -m pytest -q experiments/dual_ppo/test_language_guidance.py
+python experiments/dual_ppo/language_guidance_study.py --translation-only
+```
+
+在具备历史训练数据与父模型的环境中，使用独立目录生成新的去噪适配及组件评价：
+
+```powershell
+python experiments/dual_ppo/language_guidance_study.py --pool both --attempts 32 --windows 3 --output var/experiments/language_reproduction
+python experiments/dual_ppo/language_guided_train.py --pool csi300 --stage smoke --device cuda --editor var/experiments/language_reproduction/csi300/denoised_editor.pt --attempts 16
+```
+
+首次完整重跑使用 stage main，默认48小时及2,048次年度搜索，按池分别执行。已存结果的协议和相关源码/指导库哈希必须一致。训练机的历史模型、完整数据面板及训练结果位于 var/ 下。
+
+
 ## 有效实验方案
 
 按 2026-11-16 的确认，上层完整奖励继续采用三项，数量项消融已删除。原始方案保存在 [experiment_plan.md](experiment_plan.md)。

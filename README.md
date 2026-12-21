@@ -1,6 +1,6 @@
 # QuantLab 双层 PPO 实验
 
-当前修订版：下层质量与去重奖励、Critic 校准、持续有效性奖励和动态起始因子库。
+自然语言引导修订版：语义角色绑定、复合编辑检索、离散 Diffusion 逆操作预训练，以及下层质量与去重奖励、Critic 校准、持续有效性奖励和动态起始因子库。
 
 ## 目录
 
@@ -27,12 +27,12 @@ GPU 实验需先安装与驱动匹配的 [PyTorch CUDA 构建](https://pytorch.o
 
 ## 运行实验
 
-主要入口位于 experiments/dual_ppo 目录下，包含 redesign_experiment.py、redesign_objective.py、redesign_supervisor.py。
+主要入口位于 experiments/dual_ppo 目录下。新增语言引导组件实验使用 language_guidance_study.py，语言引导双层 PPO 使用 language_guided_train.py，历史奖励修订版仍可使用 redesign_experiment.py。
 
 [实验指南](experiments/dual_ppo/README.md) 提供历史复现、数据库取数、配置与检查点恢复方法。
 [参考面板说明](datasets/README.md) 包含无需数据库的短训练命令。
 
-正式长训练依赖本地 var/ 中的历史股票池面板、3,000 个起始公式、冻结协议和父模型检查点。这些运行产物需要从训练机迁移或按实验指南准备。数据库凭据通过进程环境变量或被 Git 忽略的本地配置传入。
+语言引导版两池各3,000条起始程序及抽象指导库已经保存在 experiments/dual_ppo/assets/language_guidance/。正式长训练还依赖本地 var/ 中的历史股票池面板、冻结协议、父模型及去噪检查点。这些运行产物需要从训练机迁移或按实验指南准备。数据库凭据通过进程环境变量或被 Git 忽略的本地配置传入。
 
 ## 分支
 

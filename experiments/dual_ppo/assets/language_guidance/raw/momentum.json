@@ -1,0 +1,151 @@
+{
+  "prompt": "Develop language-guided plans for the research topic momentum: persistent relative changes, acceleration and competing horizons. Return exactly 8 seed plans and 4 edit plans, all family='momentum'. Each seed plan should have a distinct abstract operator structure. Give most seed plans two different semantic field slots and both short and long window slots where sensible, so valid fields and windows can be instantiated locally in many ways. Use different economic mechanisms rather than only changing numeric windows. Edit plans must have different transformations and contextual applicability. Use at most three named field slots per plan. Avoid constants or identities that make the signal trivial. Describe the hypothesis or intended edit in one short sentence. Allowed semantic field groups: price, return, range, activity, volume, amount, valuation, profitability, balance, cashflow, size, accounts, liquidity. Use placeholders x, y, z only; roles maps each used field placeholder to one field group. The local compiler binds a placeholder to an available field in that group. All field groups except price (price units), volume (shares) and amount (price times shares) are treated as dimensionless by this grammar. Use matching units for add, sub, min, max. Allowed operators: abs, sign, reverse, log, add, sub, mul, div, max, min, ts_mean, ts_std, ts_var, delay, delta, ts_corr, ts_covariance, ts_rank. Unary abs/sign/reverse/log take one expression, binary arithmetic takes two expressions. ts_mean/ts_std/ts_var/delay/delta/ts_rank take (expression, window); ts_corr/ts_covariance take (left,right,window). Windows may be integer 1, 5, 10, 20, 40 or placeholders ws (short) and wl (long), only in the final argument of rolling operations. Constants are -1,-0.5,0,0.5,1,2. Abstract programs use function-call notation and at most 15 tree nodes before anchor expansion. No code, additional operators, field names, or literal future observations. For kind seed, use at least one role and no anchor; applies_to must be []. For kind edit, include the entire current subexpression as anchor, possibly repeated, and specify applies_to as semantic field groups, or ['any'] when generally applicable. The natural-language intent must describe the actual transformation accurately. An item is {kind, family, intent, template, roles, applies_to}. Return {\"guides\":[...]} only.",
+  "system": "You translate economic hypotheses and editing instructions into abstract typed program plans. Bind semantic roles to placeholders, never use security observations, prices, future returns, actual security codes, or proprietary data. Return JSON.",
+  "model": "deepseek-flash",
+  "request_id": "57237806-c5a7-4584-8413-1f028951839f",
+  "usage": {
+    "prompt_tokens": 597,
+    "completion_tokens": 925,
+    "total_tokens": 1522,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "prompt_cache_hit_tokens": 0,
+    "prompt_cache_miss_tokens": 597
+  },
+  "finish_reason": "stop",
+  "result": {
+    "guides": [
+      {
+        "kind": "seed",
+        "family": "momentum",
+        "intent": "Persistent relative change is measured by the long-window rank of a short-window return, favoring names whose recent move remains high within their own history.",
+        "template": "ts_rank(div(sub(x,delay(x,ws)),delay(x,ws)),wl)",
+        "roles": {
+          "x": "price"
+        },
+        "applies_to": []
+      },
+      {
+        "kind": "seed",
+        "family": "momentum",
+        "intent": "Acceleration is captured when the short-window change in a return exceeds its long-window average change.",
+        "template": "sub(delta(div(sub(x,delay(x,ws)),delay(x,ws)),ws),ts_mean(delta(div(sub(x,delay(x,ws)),delay(x,ws)),ws),wl))",
+        "roles": {
+          "x": "price"
+        },
+        "applies_to": []
+      },
+      {
+        "kind": "seed",
+        "family": "momentum",
+        "intent": "Competing horizons are compared by subtracting a long-window trend from a short-window trend in a dimensionless field.",
+        "template": "sub(ts_mean(x,ws),ts_mean(x,wl))",
+        "roles": {
+          "x": "profitability"
+        },
+        "applies_to": []
+      },
+      {
+        "kind": "seed",
+        "family": "momentum",
+        "intent": "Relative strength is confirmed when a short-window price move aligns with a long-window activity trend.",
+        "template": "ts_corr(div(sub(x,delay(x,ws)),delay(x,ws)),ts_mean(y,wl),wl)",
+        "roles": {
+          "x": "price",
+          "y": "activity"
+        },
+        "applies_to": []
+      },
+      {
+        "kind": "seed",
+        "family": "momentum",
+        "intent": "Persistent relative change is scaled by recent dispersion so that stable trends are distinguished from noisy moves.",
+        "template": "div(ts_mean(div(sub(x,delay(x,ws)),delay(x,ws)),wl),ts_std(div(sub(x,delay(x,ws)),delay(x,ws)),wl))",
+        "roles": {
+          "x": "return"
+        },
+        "applies_to": []
+      },
+      {
+        "kind": "seed",
+        "family": "momentum",
+        "intent": "Acceleration is measured as the short-window change in a long-window trend of a dimensionless field.",
+        "template": "delta(ts_mean(x,wl),ws)",
+        "roles": {
+          "x": "valuation"
+        },
+        "applies_to": []
+      },
+      {
+        "kind": "seed",
+        "family": "momentum",
+        "intent": "Competing horizons are combined by taking the weaker of short- and long-window relative changes, requiring persistence across both.",
+        "template": "min(ts_rank(div(sub(x,delay(x,ws)),delay(x,ws)),ws),ts_rank(div(sub(x,delay(x,ws)),delay(x,ws)),wl))",
+        "roles": {
+          "x": "price"
+        },
+        "applies_to": []
+      },
+      {
+        "kind": "seed",
+        "family": "momentum",
+        "intent": "Momentum persistence is tested by the long-window correlation between a short-window return and a long-window volume trend.",
+        "template": "ts_corr(div(sub(x,delay(x,ws)),delay(x,ws)),ts_mean(y,wl),wl)",
+        "roles": {
+          "x": "price",
+          "y": "volume"
+        },
+        "applies_to": []
+      },
+      {
+        "kind": "edit",
+        "family": "momentum",
+        "intent": "Replace a raw short-window trend with its long-window rank to make the signal relative to its own history.",
+        "template": "ts_rank(ts_mean(x,ws),wl)",
+        "roles": {
+          "x": "any"
+        },
+        "applies_to": [
+          "any"
+        ]
+      },
+      {
+        "kind": "edit",
+        "family": "momentum",
+        "intent": "Convert a level-based trend into a relative-change trend by differencing against its delayed value.",
+        "template": "div(sub(ts_mean(x,ws),delay(ts_mean(x,ws),ws)),delay(ts_mean(x,ws),ws))",
+        "roles": {
+          "x": "any"
+        },
+        "applies_to": [
+          "any"
+        ]
+      },
+      {
+        "kind": "edit",
+        "family": "momentum",
+        "intent": "Add a long-window confirmation term to a short-window trend so the edited signal requires agreement across horizons.",
+        "template": "add(ts_mean(x,ws),ts_mean(x,wl))",
+        "roles": {
+          "x": "any"
+        },
+        "applies_to": [
+          "any"
+        ]
+      },
+      {
+        "kind": "edit",
+        "family": "momentum",
+        "intent": "Normalize a trend by its recent dispersion to reduce sensitivity to volatile fields.",
+        "template": "div(ts_mean(x,ws),ts_std(x,ws))",
+        "roles": {
+          "x": "any"
+        },
+        "applies_to": [
+          "any"
+        ]
+      }
+    ]
+  }
+}

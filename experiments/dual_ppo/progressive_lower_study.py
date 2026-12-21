@@ -34,7 +34,7 @@ def independent_tasks(pool):
     return [source["tasks"][index] for index in AUDIT_WINDOWS]
 
 
-def inverse_pairs(editor, bank, market, rng, target):
+def inverse_pairs(editor, bank, market, rng, target, *, include_step=False):
     """Construct real forward perturbations and supported exact inverse labels."""
     kernel, pairs = editor.edit_kernel, []
     for source in rng.sample(bank, min(len(bank), target * 6)):
@@ -51,7 +51,7 @@ def inverse_pairs(editor, bank, market, rng, target):
                     changed = kernel.apply(program, action)
                     inverse = kernel.native_edit(changed, Edit(path, kernel.to_node(old)))
                     if inverse in kernel.edits_at(changed, path) and kernel.apply(changed, inverse) == program:
-                        pairs.append((changed, task, inverse))
+                        pairs.append((changed, task, inverse, depth + 1, program) if include_step else (changed, task, inverse))
                         program = changed
                         accepted = True
                         break

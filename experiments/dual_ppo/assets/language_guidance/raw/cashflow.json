@@ -1,0 +1,153 @@
+{
+  "prompt": "Develop language-guided plans for the research topic cashflow: cash generation, investment and financing. Return exactly 8 seed plans and 4 edit plans, all family='cashflow'. Each seed plan should have a distinct abstract operator structure. Give most seed plans two different semantic field slots and both short and long window slots where sensible, so valid fields and windows can be instantiated locally in many ways. Use different economic mechanisms rather than only changing numeric windows. Edit plans must have different transformations and contextual applicability. Use at most three named field slots per plan. Avoid constants or identities that make the signal trivial. Describe the hypothesis or intended edit in one short sentence. Allowed semantic field groups: price, return, range, activity, volume, amount, valuation, profitability, balance, cashflow, size, accounts, liquidity. Use placeholders x, y, z only; roles maps each used field placeholder to one field group. The local compiler binds a placeholder to an available field in that group. All field groups except price (price units), volume (shares) and amount (price times shares) are treated as dimensionless by this grammar. Use matching units for add, sub, min, max. Allowed operators: abs, sign, reverse, log, add, sub, mul, div, max, min, ts_mean, ts_std, ts_var, delay, delta, ts_corr, ts_covariance, ts_rank. Unary abs/sign/reverse/log take one expression, binary arithmetic takes two expressions. ts_mean/ts_std/ts_var/delay/delta/ts_rank take (expression, window); ts_corr/ts_covariance take (left,right,window). Windows may be integer 1, 5, 10, 20, 40 or placeholders ws (short) and wl (long), only in the final argument of rolling operations. Constants are -1,-0.5,0,0.5,1,2. Abstract programs use function-call notation and at most 15 tree nodes before anchor expansion. No code, additional operators, field names, or literal future observations. For kind seed, use at least one role and no anchor; applies_to must be []. For kind edit, include the entire current subexpression as anchor, possibly repeated, and specify applies_to as semantic field groups, or ['any'] when generally applicable. The natural-language intent must describe the actual transformation accurately. An item is {kind, family, intent, template, roles, applies_to}. Return {\"guides\":[...]} only.",
+  "system": "You translate economic hypotheses and editing instructions into abstract typed program plans. Bind semantic roles to placeholders, never use security observations, prices, future returns, actual security codes, or proprietary data. Return JSON.",
+  "model": "deepseek-flash",
+  "request_id": "f3dec1b5-cbd3-43cf-90bc-fc8fad5418b4",
+  "usage": {
+    "prompt_tokens": 596,
+    "completion_tokens": 810,
+    "total_tokens": 1406,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "prompt_cache_hit_tokens": 0,
+    "prompt_cache_miss_tokens": 596
+  },
+  "finish_reason": "stop",
+  "result": {
+    "guides": [
+      {
+        "kind": "seed",
+        "family": "cashflow",
+        "intent": "Firms whose operating cash generation is persistently strong relative to their balance-sheet accrual base should be favored.",
+        "template": "div(ts_mean(x,ws),add(abs(ts_mean(y,wl)),1))",
+        "roles": {
+          "x": "cashflow",
+          "y": "balance"
+        },
+        "applies_to": []
+      },
+      {
+        "kind": "seed",
+        "family": "cashflow",
+        "intent": "Investment intensity is informative when it is high relative to the firm's own cash-generation capacity.",
+        "template": "sub(ts_mean(x,wl),ts_mean(y,ws))",
+        "roles": {
+          "x": "cashflow",
+          "y": "amount"
+        },
+        "applies_to": []
+      },
+      {
+        "kind": "seed",
+        "family": "cashflow",
+        "intent": "Financing pressure is captured by the gap between cash generation and the accrual-based earnings base.",
+        "template": "div(sub(ts_mean(x,wl),ts_mean(y,wl)),add(ts_std(x,wl),1))",
+        "roles": {
+          "x": "cashflow",
+          "y": "profitability"
+        },
+        "applies_to": []
+      },
+      {
+        "kind": "seed",
+        "family": "cashflow",
+        "intent": "Cash-flow stability relative to valuation dispersion identifies firms with dependable internal funding.",
+        "template": "div(ts_std(x,wl),add(ts_std(y,ws),1))",
+        "roles": {
+          "x": "cashflow",
+          "y": "valuation"
+        },
+        "applies_to": []
+      },
+      {
+        "kind": "seed",
+        "family": "cashflow",
+        "intent": "The co-movement of cash generation with trading activity reveals whether operating cash is being priced into market attention.",
+        "template": "ts_corr(x,y,wl)",
+        "roles": {
+          "x": "cashflow",
+          "y": "activity"
+        },
+        "applies_to": []
+      },
+      {
+        "kind": "seed",
+        "family": "cashflow",
+        "intent": "A positive change in cash generation relative to liquidity buffers signals improving financing flexibility.",
+        "template": "sub(delta(ts_mean(x,ws),ws),ts_mean(y,wl))",
+        "roles": {
+          "x": "cashflow",
+          "y": "liquidity"
+        },
+        "applies_to": []
+      },
+      {
+        "kind": "seed",
+        "family": "cashflow",
+        "intent": "Cash generation scaled by firm size should be rewarded when it is stable over the long window.",
+        "template": "div(ts_mean(x,wl),add(ts_mean(y,wl),1))",
+        "roles": {
+          "x": "cashflow",
+          "y": "size"
+        },
+        "applies_to": []
+      },
+      {
+        "kind": "seed",
+        "family": "cashflow",
+        "intent": "The covariance of cash generation with return dispersion captures the market's sensitivity to internal funding quality.",
+        "template": "ts_covariance(x,ts_std(y,ws),wl)",
+        "roles": {
+          "x": "cashflow",
+          "y": "return"
+        },
+        "applies_to": []
+      },
+      {
+        "kind": "edit",
+        "family": "cashflow",
+        "intent": "Replace a raw cash-flow level with its short-window mean to reduce noise while preserving the signal.",
+        "template": "ts_mean(anchor,ws)",
+        "roles": {},
+        "applies_to": [
+          "cashflow"
+        ]
+      },
+      {
+        "kind": "edit",
+        "family": "cashflow",
+        "intent": "Normalize an existing cash-flow expression by its long-window dispersion to make it comparable across firms.",
+        "template": "div(anchor,add(ts_std(anchor,wl),1))",
+        "roles": {},
+        "applies_to": [
+          "cashflow",
+          "balance",
+          "profitability"
+        ]
+      },
+      {
+        "kind": "edit",
+        "family": "cashflow",
+        "intent": "Convert an existing cash-flow expression into a cross-sectional rank over the long window to reduce outlier influence.",
+        "template": "ts_rank(anchor,wl)",
+        "roles": {},
+        "applies_to": [
+          "cashflow",
+          "valuation",
+          "size"
+        ]
+      },
+      {
+        "kind": "edit",
+        "family": "cashflow",
+        "intent": "Take the absolute deviation of an existing cash-flow expression from its short-window mean to emphasize instability.",
+        "template": "abs(sub(anchor,ts_mean(anchor,ws)))",
+        "roles": {},
+        "applies_to": [
+          "any"
+        ]
+      }
+    ]
+  }
+}

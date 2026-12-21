@@ -1,0 +1,63 @@
+{
+  "prompt": "Translate 4 distinct contextual editing intentions for valuation: relative valuation and persistent changes in value signals into reusable abstract plans. Every output must be kind='edit' and include the literal identifier anchor inside its template. anchor represents the entire selected input subexpression, is NOT a field slot, and is NEVER listed in roles. For example template='sub(anchor,ts_mean(anchor,wl))', roles={}, applies_to=['return']; or template='mul(anchor,ts_rank(x,ws))', roles={'x':'activity'}, applies_to=['return','price']. Use these only as format illustrations; write different transformations specific to the requested economic family. Vary operators and context. Use x, y, z only for new fields. Allowed semantic field groups: price, return, range, activity, volume, amount, valuation, profitability, balance, cashflow, size, accounts, liquidity. Use placeholders x, y, z only; roles maps each used field placeholder to one field group. The local compiler binds a placeholder to an available field in that group. All field groups except price (price units), volume (shares) and amount (price times shares) are treated as dimensionless by this grammar. Use matching units for add, sub, min, max. Allowed operators: abs, sign, reverse, log, add, sub, mul, div, max, min, ts_mean, ts_std, ts_var, delay, delta, ts_corr, ts_covariance, ts_rank. Unary abs/sign/reverse/log take one expression, binary arithmetic takes two expressions. ts_mean/ts_std/ts_var/delay/delta/ts_rank take (expression, window); ts_corr/ts_covariance take (left,right,window). Windows may be integer 1, 5, 10, 20, 40 or placeholders ws (short) and wl (long), only in the final argument of rolling operations. Constants are -1,-0.5,0,0.5,1,2. Abstract programs use function-call notation and at most 15 tree nodes before anchor expansion. No code, additional operators, field names, or literal future observations. For kind seed, use at least one role and no anchor; applies_to must be []. For kind edit, include the entire current subexpression as anchor, possibly repeated, and specify applies_to as semantic field groups, or ['any'] when generally applicable. The natural-language intent must describe the actual transformation accurately. An item is {kind, family, intent, template, roles, applies_to}. Return {\"guides\":[...]} only.",
+  "system": "You translate economic hypotheses and editing instructions into abstract typed program plans. Bind semantic roles to placeholders, never use security observations, prices, future returns, actual security codes, or proprietary data. Return JSON.",
+  "model": "deepseek-flash",
+  "request_id": "eb423b02-3fc0-4d03-a8ba-65b7f4242410",
+  "usage": {
+    "prompt_tokens": 614,
+    "completion_tokens": 280,
+    "total_tokens": 894,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "prompt_cache_hit_tokens": 0,
+    "prompt_cache_miss_tokens": 614
+  },
+  "finish_reason": "stop",
+  "result": {
+    "guides": [
+      {
+        "kind": "edit",
+        "family": "valuation",
+        "intent": "Replace the selected valuation signal with its deviation from its own long-window mean, preserving the anchor's scale while removing persistent level effects.",
+        "template": "sub(anchor,ts_mean(anchor,wl))",
+        "roles": {},
+        "applies_to": [
+          "valuation"
+        ]
+      },
+      {
+        "kind": "edit",
+        "family": "valuation",
+        "intent": "Scale the selected valuation signal by its long-window cross-sectional rank, emphasizing relative valuation position rather than absolute level.",
+        "template": "mul(anchor,ts_rank(anchor,wl))",
+        "roles": {},
+        "applies_to": [
+          "valuation"
+        ]
+      },
+      {
+        "kind": "edit",
+        "family": "valuation",
+        "intent": "Adjust the selected valuation signal by the short-window correlation between the anchor and a profitability field, capturing persistent changes in the value signal's economic context.",
+        "template": "mul(anchor,ts_corr(anchor,x,ws))",
+        "roles": {
+          "x": "profitability"
+        },
+        "applies_to": [
+          "valuation"
+        ]
+      },
+      {
+        "kind": "edit",
+        "family": "valuation",
+        "intent": "Replace the selected valuation signal with its short-window change relative to its long-window mean, isolating persistent shifts in the value signal.",
+        "template": "div(delta(anchor,ws),add(abs(ts_mean(anchor,wl)),1))",
+        "roles": {},
+        "applies_to": [
+          "valuation"
+        ]
+      }
+    ]
+  }
+}
