@@ -9,7 +9,7 @@ import pandas as pd
 from upper_cardinality_trial import POOLS, mining
 from walk_forward_selector_trial import ROOT
 
-sys.path[:0] = [str(ROOT / "var/tools" / name) for name in ("csi_history", "csi_factor_dependencies")]
+sys.path[:0] = [str(ROOT / "experiments/tools" / name) for name in ("csi_history",)]
 from assemble import read as read_company
 
 STATEMENTS = {

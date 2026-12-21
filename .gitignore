@@ -25,7 +25,8 @@ htmlcov/
 /var/
 
 # 旧布局（兼容历史工作区）
-# 用户授权主行情随本次研究代码迁移，其余运行期缓存继续按下列路径管理。
+# Legacy master cache remains in historical revisions.
+backend/data_cache/master/
 backend/data_cache/stock_daily/
 backend/data_cache/sample_store/
 backend/data_cache/factor_runtime/

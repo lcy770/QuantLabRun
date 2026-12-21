@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>QuantLab · 双层 PPO 研究</title>
+  <link rel="stylesheet" href="/dashboard.css?v=live-windows">
+  <script src="/dashboard.js?v=live-windows" defer></script>
+</head>
+<body>
+  <header class="top">
+    <div class="shell top-inner">
+      <a class="wordmark" href="#top"><span class="brand-mark">Q</span>QuantLab</a>
+      <nav aria-label="报告目录"><a href="#training">训练</a><a href="#mining">挖掘</a><a href="#comparison">等预算对照</a><a href="#factors">达标因子</a></nav>
+      <div class="feed-status"><span class="live-dot" id="live-dot"></span><span id="fresh">连接进度数据…</span></div>
+    </div>
+  </header>
+  <main class="shell" id="top">
+    <section class="hero" aria-labelledby="page-title">
+      <div>
+        <p class="hero-pools">沪深300 <span>／</span> 中证500</p>
+        <h1 id="page-title">双层 PPO 训练与因子挖掘</h1>
+      </div>
+      <div class="hero-metrics">
+        <div><span>CPU 挖掘批次</span><strong id="hero-batches">—</strong></div>
+        <div><span>首检达标公式 · 跨窗口去重</span><strong id="hero-unique">—</strong></div>
+      </div>
+      <div class="hero-caption" id="hero-scope">2025–2026 固定库</div>
+    </section>
+
+    <section class="chapter" id="training" aria-labelledby="training-title">
+      <div class="section-head"><div><h2 id="training-title">模型训练</h2><p>点击模型查看已提交的上下层联合训练批次。</p></div></div>
+      <div class="training-tabs" id="training-tabs" aria-label="选择训练模型"></div>
+      <div class="panel">
+        <div class="panel-head"><h3 id="train-label">联合训练曲线</h3><span id="train-note" class="subtle"></span></div>
+        <div class="graph-grid">
+          <figure><figcaption>上层 PPO 平均回报</figcaption><canvas id="reward-chart" aria-label="上层 PPO 平均回报随批次变化" role="img"></canvas></figure>
+          <figure><figcaption><label for="train-metric">训练指标</label>
+            <select id="train-metric"><option value="qualified">下层新增合格因子</option><option value="ic">上层组合 IC</option></select>
+          </figcaption><canvas id="secondary-chart" aria-label="所选训练指标随批次变化" role="img"></canvas></figure>
+        </div>
+        <p class="note">长序列的浅线为逐批值，深线为最近 7 批均值。PPO 回报来自训练任务，任务窗口会随批次切换。</p>
+      </div>
+    </section>
+
+    <section class="chapter" id="mining" aria-labelledby="mining-title">
+      <div class="section-head">
+        <div><h2 id="mining-title">CPU 挖掘监控</h2><p id="mining-note">正在读取单模型全量记录…</p></div>
+        <label class="select-label">挖掘模型 <select id="mining-model"><option value="recent">2025–2026 固定库</option><option value="history">2015–2025 动态库</option><option value="random">纯随机基线</option></select></label>
+      </div>
+      <p class="gate-note" id="validation-gates">正在读取首检与复测门槛…</p>
+      <div class="mining-grid">
+        <div class="panel">
+          <div class="panel-head"><h3>累计挖掘初筛通过公式</h3></div>
+          <div class="legend"><span><i class="blue"></i>沪深300</span><span><i class="green"></i>中证500</span></div>
+          <canvas id="mining-chart" aria-label="分股票池的累计去重公式随挖掘批次变化" role="img"></canvas>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h3>按原窗口统计首检达标数</h3></div>
+          <div id="window-chart" class="window-chart" aria-label="逐窗口首检达标数"></div>
+          <p class="note">点任一个条形，查看该池、该窗口的达标因子。</p>
+        </div>
+      </div>
+      <details class="comparison-terms" id="current-model-retest">
+        <summary>当前模型的全量复测进度</summary>
+        <p class="note" id="current-model-results">正在读取当前模型…</p>
+      </details>
+    </section>
+
+    <section class="chapter" id="live-windows" aria-labelledby="live-windows-title">
+      <div class="section-head">
+        <div><h2 id="live-windows-title">逐窗口实时挖掘</h2><p id="live-windows-status">正在读取全量挖掘进度…</p></div>
+        <div class="filters">
+          <label class="select-label">挖掘模型 <select id="live-model"><option value="recent">固定库 PPO</option><option value="history">动态库 PPO</option></select></label>
+          <label class="select-label">股票池 <select id="live-pool"><option value="csi300">沪深300</option><option value="csi500">中证500</option></select></label>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="table-wrap live-window-table" tabindex="0" aria-label="所选模型的全量挖掘进度">
+          <table>
+            <thead><tr><th scope="col">原窗口</th><th scope="col">已落盘批次</th><th scope="col">进入首检</th><th scope="col">首检达标</th></tr></thead>
+            <tbody id="live-window-rows"><tr><td colspan="4" class="empty">等待挖掘记录</td></tr></tbody>
+          </table>
+        </div>
+        <p class="note">同一窗口内按公式去重。点击首检达标数查看该窗口的因子。<a href="#comparison">查看三组等预算对照</a></p>
+      </div>
+    </section>
+
+    <section class="chapter" id="comparison" aria-labelledby="comparison-title">
+      <div class="section-head">
+        <div><h2 id="comparison-title">等搜索次数对照</h2><p id="comparison-status">正在核对三组共同批次…</p></div>
+        <label class="select-label">股票池 <select id="comparison-pool"><option value="csi300">沪深300</option><option value="csi500">中证500</option></select></label>
+      </div>
+      <div class="comparison-live">
+        <p id="comparison-live">正在读取全量挖掘进度…</p>
+        <a href="#live-windows">查看逐窗口实时挖掘</a>
+      </div>
+      <div class="panel comparison-panel">
+        <p class="comparison-lead" id="comparison-lead"></p>
+        <div class="table-wrap" tabindex="0" aria-label="逐窗口同预算对照">
+          <table>
+            <thead><tr><th scope="col">原窗口</th><th scope="col">每组搜索次数</th><th scope="col">固定库 PPO 首检达标</th><th scope="col">动态库 PPO 首检达标</th><th scope="col">纯随机首检达标</th></tr></thead>
+            <tbody id="comparison-rows"><tr><td colspan="5" class="empty">正在读取配对批次</td></tr></tbody>
+          </table>
+        </div>
+        <p class="note">达标率统一以搜索次数为分母。各窗口单独去重，三组使用相同的日期、股票池和检验门槛。</p>
+        <details class="comparison-terms"><summary>为什么搜索后还有首检</summary>
+          <p class="note">纯随机组在相同的字段、算子和参数范围内抽公式，从初筛通过的公式里随机选组合。生成和选组均独立于 PPO 权重和 3,000 个起始因子库。</p>
+          <p class="note">各组公式都先用 F 段历史收益确定方向，再按 G 段的四项门槛初筛。入组公式用之后的 R 段收益做历史首检。</p>
+          <p class="note">一次生成尝试计一次搜索，重复、失败或初筛未通过也计入。一个批次在一个股票池、一个原窗口内做 32 次搜索。R 段与固定库版的历史训练反馈区间有重叠。</p>
+          <label class="note"><input id="comparison-stages" type="checkbox"> 在表内显示各窗口的初筛和进入首检数</label>
+          <p class="note">分步计数按同一窗口内的公式去重。进入首检的公式在至少一批中被选入组合。</p>
+          <p class="note" id="comparison-diagnostics"></p>
+        </details>
+      </div>
+      <div class="panel comparison-panel followup" id="followup">
+        <div class="panel-head">
+          <div><h3>同预算复测</h3><p id="followup-status" class="subtle">正在读取同预算复测…</p></div>
+          <div class="filters">
+            <label class="select-label">复测区间 <select id="followup-period">
+              <option value="0">后续第 1 月</option><option value="1">后续第 2 月</option><option value="2">后续第 3 月</option>
+            </select></label>
+          </div>
+        </div>
+        <div class="table-wrap" tabindex="0" aria-label="后续检验结果">
+          <table>
+            <thead><tr><th scope="col">原窗口</th><th scope="col">复测信号期／标签</th><th scope="col">每组搜索次数</th><th scope="col">固定库 PPO 复测达标</th><th scope="col">动态库 PPO 复测达标</th><th scope="col">纯随机复测达标</th><th scope="col" aria-label="下载"></th></tr></thead>
+            <tbody id="followup-rows"><tr><td class="empty" colspan="7">正在读取复测结果</td></tr></tbody>
+          </table>
+        </div>
+        <p class="note">沿用上表同批次的首检达标公式及方向，复测达标率也按原窗口的搜索次数计算。每段复测用 20 个交易日。固定库 PPO 和起始库用过截至 11 月 25 日的数据，此处为历史回溯。</p>
+      </div>
+    </section>
+
+    <section class="chapter" id="factors" aria-labelledby="factor-title">
+      <div class="section-head">
+        <div><h2 id="factor-title">通过首检的因子</h2><p>当前所选模型的全量挖掘记录，按原窗口展示。点击公式查看方向、检验值和门槛。</p></div>
+      </div>
+      <div class="panel factor-panel">
+        <div class="filters">
+          <label class="select-label">股票池 <select id="pool"><option value="csi300">沪深300</option><option value="csi500">中证500</option></select></label>
+          <label class="select-label">原窗口 <select id="windows"></select></label>
+          <label class="search-label"><span>搜索因子</span><input type="search" id="search" placeholder="输入公式片段或因子 ID" maxlength="160"></label>
+        </div>
+        <p class="table-context" id="factor-context"></p>
+        <div class="table-wrap" tabindex="0" aria-label="达标因子表">
+          <table>
+            <thead><tr><th scope="col">因子公式</th><th scope="col">方向</th><th scope="col">IC</th><th scope="col">RankIC</th><th scope="col">ICIR</th><th scope="col">覆盖率</th><th scope="col" aria-label="因子详情"></th></tr></thead>
+            <tbody id="factor-rows"></tbody>
+          </table>
+        </div>
+        <div class="pagination" id="pagination"><span id="factor-total" aria-live="polite"></span><div>
+          <button class="button" id="previous" type="button">上一页</button><span id="page"></span><button class="button" id="next" type="button">下一页</button>
+        </div></div>
+        <p class="note">2025–2026 固定库的首检段与训练反馈窗口重叠。信号日期和达标门槛可在公式详情页查验。</p>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
