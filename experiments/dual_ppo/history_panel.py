@@ -14,7 +14,7 @@ from single_factor.hierarchical.io import save_json
 from single_factor.hierarchical.selection_config import file_hash
 from single_factor.prepare_budget_study import forward_labels, missing_turnover, reference_panel
 
-sys.path[:0] = [str(ROOT / "var/tools" / name) for name in ("csi_factor_dependencies", "csi_factor_library")]
+sys.path[:0] = [str(ROOT / "experiments/tools" / name) for name in ("csi_factor_library",)]
 from screen import BASE_FIELDS, EXTENDED_FIELDS, STORE, equity_quotes, extra_values, panel_quotes, path_for
 
 

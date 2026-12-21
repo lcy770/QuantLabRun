@@ -14,7 +14,7 @@ import torch
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
-sys.path.insert(0, str(ROOT / "var/tools"))
+sys.path.insert(0, str(ROOT / "experiments/tools"))
 import mine_models as mining
 from adaptive_bank_study import AdaptiveStartBank, expand_generator
 from mining_window_report import POOLS, html_table, page, simple_row

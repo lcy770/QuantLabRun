@@ -48,20 +48,9 @@ p_new_classical 与 g_diffusion、p_new_dual 与 s_upper_ppo、a_full 与 s_uppe
 
 模型默认使用公司库在请求日期范围内有股票行情的全部证券代码。模板包含用于复现历史实验的500只股票名单，以及399条历史起点公式。公式库筛选标签截至2022年11月28日。股票池历史成分与复权认证状态沿用 `exploratory`。历史主缓存的缺日记录对应旧数据，最新数据库行情需要重新核验。
 
-## 提交到 GitHub
+## 实验仓库和数据
 
-当前origin为 `https://github.com/FelixZhang423/QuantLab.git`，本地分支为 `codex/hierarchical-factor-search`。本次目标仓库为lcy770/QuantLabRun，当前机器已配置newrepo远端。提交包含实验源码、文档和既有历史数据。最新数据库快照与训练面板存放在var目录，按下方方式准备和迁移。
-
-```powershell
-git status --short
-git add -A
-git diff --cached --stat
-git commit -m "Implement dual PPO design and complete comparison experiments"
-git remote set-url newrepo https://github.com/lcy770/QuantLabRun.git
-git push -u newrepo HEAD:main
-```
-
-仓库已包含历史主行情`backend/data_cache/master`和历史面板`datasets/ppo_reference_20260213`。`var/`下新生成的面板、模型、日志和结果按运行产物管理。数据内容、SHA256清单及历史smoke命令见 [随仓库数据集](../../datasets/README.md)。
+当前实验分支包含实验源码、公式资源、设计文档和参考面板。历史主行情缓存保存在 main 的历史提交中。最新数据库快照、正式训练面板、模型、日志和结果存放在本地 var 目录。参考面板及 SHA256 清单见 [数据集说明](../../datasets/README.md)。
 
 ## 市场状态条件双层 PPO
 
@@ -85,10 +74,10 @@ G 段开始前的最后一个收盘状态，上层成员选择和价值网络使
 
 ## 实验电脑环境
 
-在另一台电脑克隆并进入仓库，既有历史数据会随仓库取得。最新行情通过数据库快照准备。
+在另一台电脑克隆并进入仓库，历史参考面板会随仓库取得。最新行情通过数据库快照准备。
 
 ```powershell
-git clone --branch main https://github.com/lcy770/QuantLabRun.git
+git clone --branch dual-ppo https://github.com/lcy770/QuantLabRun.git
 cd QuantLabRun
 conda create -n dualppo python=3.11 -y
 conda activate dualppo

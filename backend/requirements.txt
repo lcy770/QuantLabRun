@@ -7,8 +7,6 @@ gymnasium
 stable-baselines3
 sb3-contrib
 matplotlib
-fastapi
-uvicorn
 PyMySQL
 
 # 算子库 quantops 在本仓库内（../quantops），不装也能跑：
