@@ -5,7 +5,7 @@ import numpy as np
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "experiments" / "dual_ppo"))
-from portfolio_attribution_trial import factor_sleeves, ranked_weights
+from experiments.dual_ppo.evaluation.portfolio_attribution_trial import factor_sleeves, ranked_weights
 
 
 def test_sleeves_aggregate_holdings_and_keep_the_cash_of_an_unavailable_member():

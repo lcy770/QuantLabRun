@@ -1,9 +1,16 @@
 """Smoke-test the historical caches and hand the GPU to a deadline-aware dual PPO run."""
 from __future__ import annotations
 
+# Allow direct script execution from any working directory by adding the repo root.
+if __package__ in (None, ""):
+    import sys
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
 import argparse
 from datetime import datetime
 import json
+from experiments.dual_ppo.common import read_json
 import os
 from pathlib import Path
 import subprocess
@@ -12,16 +19,16 @@ from time import sleep, time
 
 import numpy as np
 
-from market_study import HORIZON, NODE, POOLS, ROOT
+from experiments.dual_ppo.market_study import HORIZON, NODE, POOLS, ROOT
 from single_factor import data
-from single_factor.hierarchical import comparison_training
-from single_factor.hierarchical import selection_config
+from single_factor.hierarchical.comparison import training as comparison_training
+from single_factor.hierarchical.selection import config as selection_config
 from single_factor.hierarchical.comparison_cli import run_study
-from single_factor.hierarchical.comparison_data import design_tasks
-from single_factor.hierarchical.io import digest, event, run_lock, save_json
-from single_factor.hierarchical.selection_config import file_hash, load_selection_config
-from single_factor.hierarchical.evaluation import Slice
-from single_factor.hierarchical.selection_evaluation import load_selection_task
+from single_factor.hierarchical.comparison.data import design_tasks
+from single_factor.hierarchical.runtime.io import digest, event, run_lock, save_json
+from single_factor.hierarchical.selection.config import file_hash, load_selection_config
+from single_factor.hierarchical.generation.evaluation import Slice
+from single_factor.hierarchical.selection.evaluation import load_selection_task
 
 
 PRIOR = ROOT / "var/experiments/market_dual_csi_20261128"
@@ -32,12 +39,6 @@ PHASES = (("lower", "generator_training", 0.34), ("upper", "selector_training", 
 TEMPORAL_OPERATORS = {"abs", "sign", "reverse", "log", "add", "sub", "mul", "div", "max", "min",
                       "ts_mean", "ts_std", "ts_var", "delay", "delta", "ts_corr", "ts_covariance", "ts_rank"}
 
-
-def read_json(path):
-    try:
-        return json.loads(path.read_bytes())
-    except FileNotFoundError:
-        return {}
 
 
 def keep_computer_awake():

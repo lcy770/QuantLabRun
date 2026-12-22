@@ -8,12 +8,12 @@ from time import perf_counter
 
 import torch
 
-from .hierarchical.__main__ import load_config
-from .hierarchical.ast import Node
-from .hierarchical.io import save_json, event
-from .hierarchical.parallel import Collector
-from .hierarchical.ppo import update
-from .hierarchical.training import restore_models
+from single_factor.hierarchical.__main__ import load_config
+from single_factor.hierarchical.expressions.ast import Node
+from single_factor.hierarchical.runtime.io import save_json, event
+from single_factor.hierarchical.runtime.parallel import Collector
+from single_factor.hierarchical.learning.ppo import update
+from single_factor.hierarchical.generation.training import restore_models
 
 
 if __name__ == "__main__":

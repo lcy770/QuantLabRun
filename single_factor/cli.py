@@ -128,7 +128,7 @@ def command_materialize_splits(config: Dict[str, Any]) -> None:
 
 def command_run(config: Dict[str, Any]) -> None:
     if config.get("algorithm") == "hierarchical_ppo":
-        from .hierarchical.__main__ import load_config, run
+        from single_factor.hierarchical.__main__ import load_config, run
         research_config = _path(config["hierarchical_config"], config)
         print(json.dumps(run(load_config(research_config), _path(config["output_dir"], config),
                              resume=bool(config.get("resume", False))), ensure_ascii=False, indent=2))

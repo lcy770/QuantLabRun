@@ -24,5 +24,4 @@ jobs:
           single_factor/tests/test_comparison_database.py
           single_factor/tests/test_factor_search_policy.py
           single_factor/tests/test_subexpression_editor.py
-          experiments/dual_ppo/test_redesign_objective.py
-          experiments/dual_ppo/test_language_guidance.py
+          experiments/dual_ppo/tests

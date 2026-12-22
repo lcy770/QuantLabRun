@@ -4,11 +4,11 @@ import sys
 import pytest
 import torch
 
-from single_factor.hierarchical.ast import Grammar
-from single_factor.hierarchical.models import LowerTask
+from single_factor.hierarchical.expressions.ast import Grammar
+from single_factor.hierarchical.generation.models import LowerTask
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "experiments" / "dual_ppo"))
-from check_ic_objective import RealFirstEdit
+from experiments.dual_ppo.diagnostics.check_ic_objective import RealFirstEdit
 
 
 def test_first_edit_masks_explicit_hold_and_replays_the_same_law(monkeypatch):

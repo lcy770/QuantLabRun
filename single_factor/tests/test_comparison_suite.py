@@ -12,12 +12,12 @@ import torch
 from single_factor.hierarchical.comparison_cli import (
     evaluate_frozen, freeze_selection, run_study, transfer_data,
 )
-from single_factor.hierarchical.comparison_data import design_tasks, validate_cache
-from single_factor.hierarchical.comparison_metrics import portfolio_curve
-from single_factor.hierarchical.comparison_study import experiment_nodes, summarize_study, TEMPLATES
-from single_factor.hierarchical.comparison_training import Study
-from single_factor.hierarchical.io import digest, save_json
-from single_factor.hierarchical.selection_config import load_selection_config
+from single_factor.hierarchical.comparison.data import design_tasks, validate_cache
+from single_factor.hierarchical.evaluation.metrics import portfolio_curve
+from single_factor.hierarchical.comparison.study import experiment_nodes, summarize_study, TEMPLATES
+from single_factor.hierarchical.comparison.training import Study
+from single_factor.hierarchical.runtime.io import digest, save_json
+from single_factor.hierarchical.selection.config import load_selection_config
 from single_factor.tests.test_candidate_selection import config_file, grammar, panel, write_cache
 
 
@@ -78,9 +78,9 @@ def test_explicit_cuda_protocol_fails_early_when_training_python_lacks_cuda(prot
 @pytest.mark.parametrize("entry_point", ["comparison", "selection", "legacy"])
 def test_resume_normalizes_cuda_rng_states_to_cpu(protocol, tmp_path, monkeypatch, entry_point):
     """模拟检查点映射到GPU后，三个恢复入口均先还原CPU随机状态张量。"""
-    from single_factor.hierarchical.comparison_training import NodeRunner
-    from single_factor.hierarchical.selection_training import SelectionCampaign
-    from single_factor.hierarchical.training import Campaign
+    from single_factor.hierarchical.comparison.training import NodeRunner
+    from single_factor.hierarchical.selection.training import SelectionCampaign
+    from single_factor.hierarchical.generation.training import Campaign
     from single_factor.tests.test_hierarchical_search import tiny_training_config
 
     output = tmp_path / "restore_rng"
@@ -137,8 +137,8 @@ def test_resume_normalizes_cuda_rng_states_to_cpu(protocol, tmp_path, monkeypatc
 @pytest.mark.skipif(not torch.cuda.is_available(), reason="需要CUDA设备")
 def test_cuda_checkpoint_resume_preserves_rng_and_optimizer(protocol, tmp_path, monkeypatch):
     """在真实GPU上完成预训练、保存与恢复，并核验后续CPU/CUDA随机流。"""
-    from single_factor.hierarchical.comparison_training import NodeRunner
-    from single_factor.hierarchical.training import create_corpus
+    from single_factor.hierarchical.comparison.training import NodeRunner
+    from single_factor.hierarchical.generation.training import create_corpus
 
     monkeypatch.setenv("CUBLAS_WORKSPACE_CONFIG", ":4096:8")
     config_path = protocol.with_name("config.json")
@@ -254,7 +254,7 @@ def test_all_experiment_nodes_train_restore_freeze_and_evaluate(protocol, tmp_pa
 
 
 def test_unified_rpn_failure_reward_includes_measured_cost(protocol, tmp_path, monkeypatch):
-    from single_factor.hierarchical import comparison_generators as generators
+    from single_factor.hierarchical.comparison import generators
     from single_factor.environment import SingleFactorEnvWrapper
     study = Study(protocol, tmp_path / "reward_check")
     generator = generators.create_generator("rpn_unified", study.grammar, study.config)
@@ -268,7 +268,7 @@ def test_unified_rpn_failure_reward_includes_measured_cost(protocol, tmp_path, m
 
 
 def test_ridge_coefficients_use_only_fit_segment(protocol, tmp_path):
-    from single_factor.hierarchical.comparison_metrics import locked_ridge_weights
+    from single_factor.hierarchical.evaluation.metrics import locked_ridge_weights
     study = Study(protocol, tmp_path / "ridge_check")
     evaluator = study.evaluator(study.training_tasks[0])
     candidate = evaluator.assess(study.grammar.parse("volume"), "ridge")[0]
@@ -363,9 +363,9 @@ def test_prepare_cli_resolves_relative_task_caches(tmp_path, monkeypatch, width)
 @pytest.mark.parametrize("profile", ["smoke", "primary"])
 def test_prepare_protocol_freezes_model_width(protocol, tmp_path, monkeypatch, width, profile):
     """真实准备并加载协议，确认上下层使用覆盖宽度而自回归对照保持原规模。"""
-    from single_factor.hierarchical import comparison_study
-    from single_factor.hierarchical.comparison_generators import create_generator
-    from single_factor.hierarchical.comparison_selectors import create_selector
+    from single_factor.hierarchical.comparison import study as comparison_study
+    from single_factor.hierarchical.comparison.generators import create_generator
+    from single_factor.hierarchical.comparison.selectors import create_selector
 
     config = json.loads(protocol.read_text())["config"]
     templates = tmp_path / "templates"
@@ -417,7 +417,7 @@ def test_train_only_then_evaluate_reuses_models(protocol, tmp_path, monkeypatch)
     """主算法先完成各阶段训练，之后同协议评价且不重复优化或改写检查点。"""
     import sys
     from single_factor.hierarchical import comparison_cli
-    from single_factor.hierarchical.selection_config import file_hash
+    from single_factor.hierarchical.selection.config import file_hash
 
     output = tmp_path / "primary_results"
     with monkeypatch.context() as guard:
@@ -447,9 +447,9 @@ def test_train_only_then_evaluate_reuses_models(protocol, tmp_path, monkeypatch)
 @pytest.mark.parametrize("contribution", [None, 0.0, .3, -.3])
 def test_lower_D_uses_explicit_stage_weight(protocol, monkeypatch, contribution):
     """独立下层D权重为零，联合阶段对正负成员贡献均按权重一计分。"""
-    from single_factor.hierarchical import comparison_generators
-    from single_factor.hierarchical.ast import Grammar
-    from single_factor.hierarchical.models import Observation
+    from single_factor.hierarchical.comparison import generators as comparison_generators
+    from single_factor.hierarchical.expressions.ast import Grammar
+    from single_factor.hierarchical.generation.models import Observation
 
     config = json.loads(protocol.read_text())["config"]
     config["reward"]["eta"] = 1.0
@@ -479,7 +479,7 @@ def test_lower_D_uses_explicit_stage_weight(protocol, monkeypatch, contribution)
 def test_lower_continuations_and_joint_D_reach_ppo(protocol, tmp_path, monkeypatch, device, continuation_samples):
     """通过真实训练入口核对后续期望、PPO 目标及辅助分支隔离。"""
     from torch.distributions import Categorical
-    from single_factor.hierarchical.models import LowerPolicy
+    from single_factor.hierarchical.generation.models import LowerPolicy
 
     monkeypatch.setenv("CUBLAS_WORKSPACE_CONFIG", ":4096:8")
     config_path = protocol.with_name("config.json")
@@ -562,7 +562,7 @@ def test_expected_edit_value_weights_stop_and_all_next_actions(monkeypatch):
     """用可手算的分布验证STOP真分、所有继续动作的Critic及耗时扣分。"""
     from types import SimpleNamespace
     from torch.distributions import Categorical
-    from single_factor.hierarchical import selection_search
+    from single_factor.hierarchical.selection import search as selection_search
 
     def distributions(tree, step, query, actions):
         return [0], Categorical(probs=torch.tensor([.8, .2], dtype=torch.float64)), (
@@ -585,7 +585,7 @@ def test_expected_edit_value_weights_stop_and_all_next_actions(monkeypatch):
 def test_edit_reward_is_quality_change_and_cost_is_charged_only_at_stop():
     """提高、保持、退化分别得到正、零、负奖励，总成本只在STOP扣除。"""
     from types import SimpleNamespace
-    from single_factor.hierarchical.selection_search import quality_change_rewards
+    from single_factor.hierarchical.selection.search import quality_change_rewards
 
     start, better, final = map(grammar().parse, ("close", "volume", "amount"))
     rows = [{"prefix_seconds": 1.0}]
@@ -605,7 +605,7 @@ def test_edit_reward_is_quality_change_and_cost_is_charged_only_at_stop():
 def test_lower_stop_returns_current_formula_and_replays_probability(monkeypatch):
     """走过原定步数后仍可继续编辑，仅STOP结束且可以参与PPO求导。"""
     from torch.distributions import Categorical
-    from single_factor.hierarchical.selection_models import GeneratorPolicy
+    from single_factor.hierarchical.selection.models import GeneratorPolicy
 
     g = grammar()
     editor = GeneratorPolicy(g, 8, 2, learned_stop=True).editor
@@ -628,10 +628,11 @@ def test_lower_stop_returns_current_formula_and_replays_probability(monkeypatch)
 def test_extend_preserves_learning_state_and_supports_multiple_rounds(protocol, tmp_path, monkeypatch):
     """到期及中断均能接续，继承优化器和随机流，旧模型与评价保持不变。"""
     import sys
-    from single_factor.hierarchical import comparison_cli, selection_config
-    from single_factor.hierarchical.comparison_resume import extend_study
-    from single_factor.hierarchical.comparison_training import NodeRunner
-    from single_factor.hierarchical.io import BudgetExpired
+    from single_factor.hierarchical import comparison_cli
+    from single_factor.hierarchical.selection import config as selection_config
+    from single_factor.hierarchical.comparison.resume import extend_study
+    from single_factor.hierarchical.comparison.training import NodeRunner
+    from single_factor.hierarchical.runtime.io import BudgetExpired
 
     source = tmp_path / "source_results"
     run_study(protocol, source, [0], nodes=["c_alternating"], train_only=True)
@@ -710,7 +711,7 @@ def test_extend_preserves_learning_state_and_supports_multiple_rounds(protocol, 
 @pytest.mark.parametrize("changed", ["reward", "data"])
 def test_extend_rejects_changed_inputs(protocol, tmp_path, changed):
     """模型接续不允许悄悄换奖励或数据，校验失败不发布新一轮结果。"""
-    from single_factor.hierarchical.comparison_resume import extend_study
+    from single_factor.hierarchical.comparison.resume import extend_study
 
     source = tmp_path / "source_results"
     run_study(protocol, source, [0], nodes=["c_alternating"], train_only=True)
@@ -732,7 +733,7 @@ def test_extend_rejects_changed_inputs(protocol, tmp_path, changed):
 
 def test_extend_generator_reopens_stage_and_refreshes_pools_before_upper_training(protocol, tmp_path):
     """阶段刚结束也能追加下层更新，之后上层必须使用更新后生成器的候选池。"""
-    from single_factor.hierarchical.comparison_resume import extend_study
+    from single_factor.hierarchical.comparison.resume import extend_study
 
     source = tmp_path / "generator_source"
     run_study(protocol, source, [0], nodes=["g_diffusion"], train_only=True)
@@ -757,7 +758,7 @@ def test_extend_generator_reopens_stage_and_refreshes_pools_before_upper_trainin
 @pytest.mark.parametrize("hours", [0, -1, float("nan"), float("inf"), True])
 def test_extend_rejects_invalid_hours(tmp_path, hours):
     """拒绝非法追加时长，避免无限预算或无效目录。"""
-    from single_factor.hierarchical.comparison_resume import extend_study
+    from single_factor.hierarchical.comparison.resume import extend_study
 
     with pytest.raises(ValueError, match="hours must be finite and positive"):
         extend_study(tmp_path / "protocol.json", tmp_path / "source", tmp_path / "output",
@@ -768,7 +769,7 @@ def test_extend_rejects_invalid_hours(tmp_path, hours):
 @pytest.mark.parametrize("width", [0, -1, 1.5, True])
 def test_prepare_protocol_rejects_invalid_width(tmp_path, width):
     """非法宽度在生成配置和协议前失败，避免发布不可训练的实验目录。"""
-    from single_factor.hierarchical.comparison_study import prepare_protocol
+    from single_factor.hierarchical.comparison.study import prepare_protocol
 
     output = tmp_path / "invalid_width"
     with pytest.raises(ValueError, match="width must be a positive integer"):

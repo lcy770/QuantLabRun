@@ -13,11 +13,11 @@ import zipfile
 
 import torch
 
-from .comparison_data import TRAINING_START, design_tasks, prepare_database_panel, prepare_panel
-from .comparison_study import TEMPLATES, experiment_nodes, prepare_protocol, resolve_nodes, summarize_study
-from .comparison_training import Study
-from .io import append_json, digest, run_lock, save_json
-from .selection_config import file_hash
+from single_factor.hierarchical.comparison.data import TRAINING_START, design_tasks, prepare_database_panel, prepare_panel
+from single_factor.hierarchical.comparison.study import TEMPLATES, experiment_nodes, prepare_protocol, resolve_nodes, summarize_study
+from single_factor.hierarchical.comparison.training import Study
+from single_factor.hierarchical.runtime.io import append_json, digest, run_lock, save_json
+from single_factor.hierarchical.selection.config import file_hash
 
 
 def environment_report():
@@ -33,7 +33,7 @@ def environment_report():
 
 def copy_source_snapshot(output):
     """冻结实验实际调用的本地源码，包含未提交到 Git 的算法文件。"""
-    from .comparison_study import REPOSITORY
+    from single_factor.hierarchical.comparison.study import REPOSITORY
     target = output / "source_snapshot"
     if target.exists():
         return
@@ -302,7 +302,7 @@ def main():
     elif args.command == "run":
         result = run_study(args.protocol, args.output, args.seeds, args.nodes, args.groups, train_only=args.train_only)
     elif args.command == "extend":
-        from .comparison_resume import extend_study
+        from single_factor.hierarchical.comparison.resume import extend_study
         result = extend_study(args.protocol, args.source, args.output, args.node, args.seed, args.hours,
                               train_only=args.train_only, continuation_samples=args.continuation_samples,
                               torch_threads=args.torch_threads)

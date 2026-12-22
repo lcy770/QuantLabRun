@@ -8,11 +8,11 @@ import numpy as np
 import pytest
 import torch
 
-from single_factor.hierarchical.ast import Edit, Grammar, Node, replace, walk
-from single_factor.hierarchical.evaluation import Evaluator, PoolStats, Slice, WorkingPool, load_task, normalize
-from single_factor.hierarchical.models import LowerPolicy, Observation, UpperPolicy
-from single_factor.hierarchical.ppo import complete_returns, continuation_returns, gae_targets, update
-from single_factor.hierarchical.search import Archive, episode
+from single_factor.hierarchical.expressions.ast import Edit, Grammar, Node, replace, walk
+from single_factor.hierarchical.generation.evaluation import Evaluator, PoolStats, Slice, WorkingPool, load_task, normalize
+from single_factor.hierarchical.generation.models import LowerPolicy, Observation, UpperPolicy
+from single_factor.hierarchical.learning.ppo import complete_returns, continuation_returns, gae_targets, update
+from single_factor.hierarchical.generation.search import Archive, episode
 from single_factor.data import PanelData
 
 
@@ -81,8 +81,8 @@ def test_fixed_attempt_budget_is_independent_of_wall_reference():
 
 
 def test_forward_training_relabels_targets_with_locked_pools_and_unchanged_observations(monkeypatch):
-    from single_factor.hierarchical.experiments import future_check
-    from single_factor.hierarchical.training import forward_training_rewards
+    from single_factor.hierarchical.runtime.experiments import future_check
+    from single_factor.hierarchical.generation.training import forward_training_rewards
 
     e = evaluator()
     first, second = Node("close"), Node("volume")
@@ -125,7 +125,7 @@ def test_forward_training_relabels_targets_with_locked_pools_and_unchanged_obser
 
 def test_forward_training_requires_all_historical_labels_to_mature_before_development():
     from types import SimpleNamespace
-    from single_factor.hierarchical.training import validate_forward_training
+    from single_factor.hierarchical.generation.training import validate_forward_training
     tasks = [{"name": "train", "role": "train"}, {"name": "dev", "role": "development"}]
     panels = {"train": {"future": SimpleNamespace(ends=np.array([np.datetime64("2024-06-28")]))},
               "dev": {"search": SimpleNamespace(dates=np.array([np.datetime64("2024-07-01")]))}}
@@ -152,7 +152,7 @@ def test_archive_background_includes_seen_formulas_outside_shortlist():
 
 def test_archive_policy_migrates_legacy_weights_and_learns_background():
     from dataclasses import replace as replace_observation
-    from single_factor.hierarchical.training import model_bundle, restore_models
+    from single_factor.hierarchical.generation.training import model_bundle, restore_models
     g, width = grammar(), 8
     legacy = UpperPolicy(g, width)
     current = UpperPolicy(g, width, use_archive=True)
@@ -370,7 +370,7 @@ def test_gae_matches_hand_computation_and_monte_carlo_limit():
 
 def test_budget_context_and_legacy_checkpoint_are_compatible():
     from dataclasses import replace as changed
-    from single_factor.hierarchical.training import model_bundle, restore_models
+    from single_factor.hierarchical.generation.training import model_bundle, restore_models
     g = grammar()
     lower, upper = LowerPolicy(g, 8, 2), UpperPolicy(g, 8)
     # A legacy actor has no budget column. Zero extension preserves it exactly.
@@ -646,7 +646,7 @@ def tiny_training_config(tmp_path):
 
 @pytest.mark.parametrize("workers", [1, 2])
 def test_forward_teacher_trains_through_campaign_with_serial_and_parallel_collection(tmp_path, workers):
-    from single_factor.hierarchical.training import Campaign
+    from single_factor.hierarchical.generation.training import Campaign
     config = tiny_training_config(tmp_path)
     final = copy.deepcopy(slices(41)[1])
     final.panel.dates = final.panel.dates + np.timedelta64(120, "D")
@@ -677,7 +677,7 @@ def test_forward_teacher_trains_through_campaign_with_serial_and_parallel_collec
 
 
 def test_checkpoint_restores_optimizer_models_and_all_rng_and_rejects_mismatch(tmp_path):
-    from single_factor.hierarchical.training import Campaign
+    from single_factor.hierarchical.generation.training import Campaign
     config = tiny_training_config(tmp_path)
     campaign = Campaign(config, tmp_path / "run")
     _, rows = campaign.lower.sample(Node("close"))
@@ -706,8 +706,8 @@ def test_checkpoint_restores_optimizer_models_and_all_rng_and_rejects_mismatch(t
 @pytest.mark.parametrize("rollback", [False, True])
 @pytest.mark.parametrize("every", [1, 2])
 def test_joint_tied_validation_preserves_working_updates_and_separate_best(tmp_path, monkeypatch, rollback, every):
-    from single_factor.hierarchical.io import save_torch
-    from single_factor.hierarchical.training import Campaign, model_bundle
+    from single_factor.hierarchical.runtime.io import save_torch
+    from single_factor.hierarchical.generation.training import Campaign, model_bundle
     config = tiny_training_config(tmp_path)
     config["upper"].update(joint_iterations=2, joint_guard=True, joint_rollback=rollback)
     config["search"].update(seconds=30, max_attempts=2, budget_mode="attempts")
@@ -740,9 +740,9 @@ def test_joint_tied_validation_preserves_working_updates_and_separate_best(tmp_p
 
 
 def test_forward_checkpoint_selection_uses_locked_development_results(tmp_path, monkeypatch):
-    from single_factor.hierarchical.training import Campaign
-    from single_factor.hierarchical import experiments
-    from single_factor.hierarchical.search import Archive
+    from single_factor.hierarchical.generation.training import Campaign
+    from single_factor.hierarchical.runtime import experiments
+    from single_factor.hierarchical.generation.search import Archive
     config = tiny_training_config(tmp_path)
     config["upper_validation"] = {"task": "development", "every": 1, "episodes": 1,
                                   "seconds": 30, "max_attempts": 1, "forward": False}
@@ -768,7 +768,7 @@ def test_forward_checkpoint_selection_uses_locked_development_results(tmp_path, 
 
 
 def test_runtime_bridge_executes_all_training_layers_exports_and_resumes(tmp_path):
-    from single_factor.hierarchical.bridge import run_from_runtime
+    from single_factor.hierarchical.runtime.bridge import run_from_runtime
     config = tiny_training_config(tmp_path)
     fit, _ = slices()
     # The API fixture uses real files and actual neural training, never mocks.

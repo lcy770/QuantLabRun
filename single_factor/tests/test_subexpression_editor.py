@@ -5,13 +5,13 @@ import sys
 import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "experiments" / "dual_ppo"))
-from count_aware_study import CountAwareSelector
-from subexpression_editor import SubexpressionKernel, attach_menu
-from train_continuation_budget_trial import create_editor
-from single_factor.hierarchical.ast import Grammar
-from single_factor.hierarchical.comparison_selectors import create_selector
-from single_factor.hierarchical.selection_models import SelectionObservation
-from single_factor.hierarchical.selection_search import proposal_rng
+from experiments.dual_ppo.joint.count_aware_study import CountAwareSelector
+from experiments.dual_ppo.lower.subexpression_editor import SubexpressionKernel, attach_menu
+from experiments.dual_ppo.joint.train_continuation_budget_trial import create_editor
+from single_factor.hierarchical.expressions.ast import Grammar
+from single_factor.hierarchical.comparison.selectors import create_selector
+from single_factor.hierarchical.selection.models import SelectionObservation
+from single_factor.hierarchical.selection.search import proposal_rng
 
 
 def fixture_grammar():

@@ -6,7 +6,7 @@ import pytest
 import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "experiments" / "dual_ppo"))
-import train_continuation_budget_trial as trial
+import experiments.dual_ppo.joint.train_continuation_budget_trial as trial
 
 
 def test_uncertain_advantage_requests_more_independent_draws():

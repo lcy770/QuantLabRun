@@ -45,7 +45,7 @@ foreach ($job in $schedule) {
     }
     $job.phase = 'running'
     Publish-Status
-    $arguments = @('-u', 'experiments/dual_ppo/github_baseline_comparison.py', $job.pool, $job.method, '--attempts', $Attempts, '--train-attempts', $TrainingAttempts, '--output-root', $output)
+    $arguments = @('-u', '-m', 'experiments.dual_ppo.baselines.github_baseline_comparison', $job.pool, $job.method, '--attempts', $Attempts, '--train-attempts', $TrainingAttempts, '--output-root', $output)
     if ($AllWindows) { $arguments += '--all-windows' }
     $process = Start-Process -FilePath $python -ArgumentList $arguments -RedirectStandardOutput (Join-Path $directory 'worker_stdout.log') -RedirectStandardError (Join-Path $directory 'worker_stderr.log') -WindowStyle Hidden -PassThru
     $process.WaitForExit()

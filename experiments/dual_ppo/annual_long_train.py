@@ -1,6 +1,13 @@
 """Resume the selected dual PPO, reserve a full year of mature labels, then verify it."""
 from __future__ import annotations
 
+# Allow direct script execution from any working directory by adding the repo root.
+if __package__ in (None, ""):
+    import sys
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
+from experiments.dual_ppo.paths import experiment_source
 import argparse
 from copy import deepcopy
 from pathlib import Path
@@ -10,22 +17,23 @@ from unittest.mock import patch
 import numpy as np
 import pandas as pd
 import torch
+from single_factor.hierarchical.compatibility.checkpoint import load_checkpoint
 
-from check_factor_search import CHECK_THRESHOLDS, check_marks
-from history_run import CHECKPOINT, NODE, ROOT, compact_task, keep_computer_awake
-from ic_only_per_pool_study import verify_trade_unused
-from improved_dual_per_pool_study import ImprovedGenerator, ImprovedRunner, OUTPUT as SELECTED, selector_for
-from per_pool_research_study import OUTPUT as DATA
-from stabilized_per_pool_study import StabilizedRunner
-from strict_coverage_study import POOLS, read_json
-from single_factor.hierarchical import comparison_training as training
-from single_factor.hierarchical.ast import Grammar, Node
+from experiments.dual_ppo.diagnostics.check_factor_search import CHECK_THRESHOLDS, check_marks
+from experiments.dual_ppo.history_run import CHECKPOINT, NODE, ROOT, compact_task, keep_computer_awake
+from experiments.dual_ppo.joint.ic_only_per_pool_study import verify_trade_unused
+from experiments.dual_ppo.joint.improved_dual_per_pool_study import ImprovedGenerator, ImprovedRunner, OUTPUT as SELECTED, selector_for
+from experiments.dual_ppo.joint.per_pool_research_study import OUTPUT as DATA
+from experiments.dual_ppo.joint.stabilized_per_pool_study import StabilizedRunner
+from experiments.dual_ppo.common import POOLS, read_json
+from single_factor.hierarchical.comparison import training
+from single_factor.hierarchical.expressions.ast import Grammar, Node
 from single_factor.hierarchical.comparison_cli import run_study
-from single_factor.hierarchical.comparison_metrics import prediction_for, prediction_rank_ic
-from single_factor.hierarchical.io import digest, run_lock, save_json, save_torch
-from single_factor.hierarchical.selection_config import file_hash, load_selection_config
-from single_factor.hierarchical.selection_evaluation import SelectionEvaluator
-from single_factor.hierarchical.selection_search import StartBank, build_candidate_pool, select_members
+from single_factor.hierarchical.evaluation.metrics import prediction_for, prediction_rank_ic
+from single_factor.hierarchical.runtime.io import digest, run_lock, save_json, save_torch
+from single_factor.hierarchical.selection.config import file_hash, load_selection_config
+from single_factor.hierarchical.selection.evaluation import SelectionEvaluator
+from single_factor.hierarchical.selection.search import StartBank, build_candidate_pool, select_members
 
 
 OUTPUT = ROOT / "var/experiments/market_dual_csi_long_annual_20261218"
@@ -100,7 +108,7 @@ def prepare(pool, home, hours, attempts, smoke):
     proposal_file = Path(config["lower"]["proposal_library"])
     spec = dict(parent_checkpoint=str(parent),parent_sha256=file_hash(parent),proposal_sha256=file_hash(proposal_file),
                 hours=hours,annual_attempts=attempts,smoke=smoke,
-                code={name:file_hash(Path(__file__).with_name(name)) for name in (
+                code={name:file_hash(experiment_source(name)) for name in (
                     Path(__file__).name,"improved_dual_per_pool_study.py","subexpression_editor.py",
                     "calibrated_dual_per_pool_study.py","count_aware_study.py","upper_swap_study.py",
                     "train_continuation_budget_trial.py","history_run.py","stabilized_per_pool_study.py")})
@@ -159,7 +167,7 @@ class LongRunner(ImprovedRunner):
         if resumed:
             return
         spec=study.protocol["annual_long_train"]
-        parent=torch.load(spec["parent_checkpoint"],map_location="cpu",weights_only=False)
+        parent=load_checkpoint(spec["parent_checkpoint"],map_location="cpu")
         if parent["state"]["phase"]!="complete":
             raise ValueError("Long training requires the fully validated starting checkpoint")
         self.generator.restore(parent["generator"])
@@ -179,7 +187,7 @@ def archive_uncommitted(home):
     log=checkpoint.with_name("generation_attempts.jsonl")
     if not checkpoint.exists() or not log.exists():
         return
-    state=torch.load(checkpoint,map_location="cpu",weights_only=False)["state"]
+    state=load_checkpoint(checkpoint,map_location="cpu")["state"]
     if state["phase"]!="continuation":
         return
     import re
@@ -228,7 +236,7 @@ def annual_verify(home,protocol):
             return
         checkpoint=home/"results"/CHECKPOINT
         identity=file_hash(checkpoint)
-        state=torch.load(checkpoint,map_location="cpu",weights_only=False)
+        state=load_checkpoint(checkpoint,map_location="cpu")
         if state["state"]["phase"]!="complete":
             raise ValueError("Annual validation needs a completed training checkpoint")
         generator=LongGenerator(grammar,config)
@@ -239,14 +247,14 @@ def annual_verify(home,protocol):
         selector.policy.eval()
         lock_path=result_dir/"selection_lock.pt"
         if lock_path.exists():
-            lock=torch.load(lock_path,map_location="cpu",weights_only=False)
+            lock=load_checkpoint(lock_path,map_location="cpu")
             if lock["model_sha256"]!=identity:
                 raise ValueError("Annual selection belongs to a different model")
         else:
             observable=SelectionEvaluator(grammar,compact_task(task,config,with_feedback=False),config)
             mine_path=result_dir/"mining_checkpoint.pt"
             if mine_path.exists():
-                mine=torch.load(mine_path,map_location="cpu",weights_only=False)
+                mine=load_checkpoint(mine_path,map_location="cpu")
                 if mine["model_sha256"]!=identity:
                     raise ValueError("Annual mining belongs to a different model")
             else:

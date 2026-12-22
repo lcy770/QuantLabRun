@@ -7,10 +7,10 @@ import numpy as np
 import pytest
 import torch
 
-from single_factor.hierarchical.models import LowerPolicy, UpperPolicy, RPNEncoder
-from single_factor.hierarchical.ast import Node
-from single_factor.hierarchical.search import Archive, episode
-from single_factor.hierarchical.training import (
+from single_factor.hierarchical.generation.models import LowerPolicy, UpperPolicy, RPNEncoder
+from single_factor.hierarchical.expressions.ast import Node
+from single_factor.hierarchical.generation.search import Archive, episode
+from single_factor.hierarchical.generation.training import (
     Campaign, completion_reward, completion_training_rewards, model_bundle, restore_models,
 )
 from single_factor.tests.test_hierarchical_search import (

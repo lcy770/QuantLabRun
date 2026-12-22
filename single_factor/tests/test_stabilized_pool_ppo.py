@@ -5,11 +5,11 @@ from pathlib import Path
 import pytest
 import torch
 
-from single_factor.hierarchical.ast import Grammar
-from single_factor.hierarchical.models import LowerTask
+from single_factor.hierarchical.expressions.ast import Grammar
+from single_factor.hierarchical.generation.models import LowerTask
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "experiments" / "dual_ppo"))
-from stabilized_per_pool_study import BoundedEditor, bounded_targets, measure_gradients, normalize_rewards
+from experiments.dual_ppo.joint.stabilized_per_pool_study import BoundedEditor, bounded_targets, measure_gradients, normalize_rewards
 
 
 @pytest.fixture

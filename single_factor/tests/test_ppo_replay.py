@@ -10,10 +10,10 @@ import torch
 from torch import nn
 from torch.distributions import Categorical
 
-from single_factor.hierarchical.ast import Grammar
-from single_factor.hierarchical.models import LowerPolicy, LowerTask, Observation
-from single_factor.hierarchical.ppo import complete_returns, update
-from single_factor.hierarchical.selection_models import GeneratorPolicy, SelectionObservation, SelectorPolicy
+from single_factor.hierarchical.expressions.ast import Grammar
+from single_factor.hierarchical.generation.models import LowerPolicy, LowerTask, Observation
+from single_factor.hierarchical.learning.ppo import complete_returns, update
+from single_factor.hierarchical.selection.models import GeneratorPolicy, SelectionObservation, SelectorPolicy
 
 
 class LayoutPolicy(nn.Module):

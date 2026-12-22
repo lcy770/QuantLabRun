@@ -6,11 +6,10 @@ import hashlib
 import json
 from pathlib import Path
 
-import exchange_calendars as calendars
 import numpy as np
 import pandas as pd
 
-from .hierarchical.io import save_json
+from single_factor.hierarchical.runtime.io import save_json
 
 
 def reference_panel(raw, references):
@@ -66,6 +65,7 @@ def prepare(master, codes_path, output):
             raise ValueError(f"duplicate dates: {code}")
         frames.append(frame.assign(code=code))
     frame = pd.concat(frames, ignore_index=True)
+    import exchange_calendars as calendars
     sessions = calendars.get_calendar("XSHG", start="2021-06-18", end="2026-06-16").sessions.tz_localize(None)
     source_days = pd.DatetimeIndex(frame.date.unique()).sort_values()
     missing = sessions.difference(source_days)

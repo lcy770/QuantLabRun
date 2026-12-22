@@ -6,10 +6,10 @@ import pandas as pd
 import torch
 
 from experiments.dual_ppo.market_study import market_features
-from single_factor.hierarchical.ast import Grammar, Node
-from single_factor.hierarchical.models import LowerPolicy, LowerTask
-from single_factor.hierarchical.selection_models import FullBankStarter, SelectionObservation, SelectorPolicy
-from single_factor.hierarchical.selection_search import StartBank
+from single_factor.hierarchical.expressions.ast import Grammar, Node
+from single_factor.hierarchical.generation.models import LowerPolicy, LowerTask
+from single_factor.hierarchical.selection.models import FullBankStarter, SelectionObservation, SelectorPolicy
+from single_factor.hierarchical.selection.search import StartBank
 
 
 def test_market_transforms_only_use_prices_available_by_asof_date():

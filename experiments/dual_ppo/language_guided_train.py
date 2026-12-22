@@ -1,23 +1,32 @@
 """Train the language-guided dual PPO with the revised reward and annual lock."""
 from __future__ import annotations
 
+# Allow direct script execution from any working directory by adding the repo root.
+if __package__ in (None, ""):
+    import sys
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
+from experiments.dual_ppo.paths import LANGUAGE_ASSETS
 import argparse
 import gc
 from pathlib import Path
 
 import torch
 
-import redesign_experiment as base
-from history_run import ROOT, keep_computer_awake
-from language_guidance_study import OUTPUT
+import experiments.dual_ppo.redesign_experiment as base
+from experiments.dual_ppo.history_run import ROOT, keep_computer_awake
+from experiments.dual_ppo.language_guidance_study import OUTPUT
 
-ASSETS = Path(__file__).resolve().parent / 'assets/language_guidance'
-from single_factor.hierarchical.ast import Grammar
-from single_factor.hierarchical.io import run_lock, save_json
-from single_factor.hierarchical.selection_config import file_hash
+ASSETS = LANGUAGE_ASSETS
+from single_factor.hierarchical.expressions.ast import Grammar
+from single_factor.hierarchical.runtime.io import run_lock, save_json
+from single_factor.hierarchical.selection.config import file_hash
 
 
 def run(args):
+    # Source hashes are generated from the shared protocol manifest instead of
+    # ad-hoc basenames, because moved modules are now resolved by path.
     keep_computer_awake()
     torch.set_num_threads(1)
     torch.set_num_interop_threads(1)
@@ -33,9 +42,6 @@ def run(args):
                            language_conditioned=True,language_editor_init=str(editor),menu_size=48)
     if args.stage == "smoke":
         config["upper"].update(seed_screen_limit=64,seed_target=12,pool_attempts=4)
-    path=Path(__file__).resolve().parent
-    spec["source_code_sha256"].update({name:file_hash(path/name) for name in
-                                     ("language_guidance.py","language_guided_train.py","improved_dual_per_pool_study.py")})
     spec.update(device=args.device,language_guidance=dict(guides=str(guides),guide_sha256=file_hash(guides),
                 seeds=str(library),seed_sha256=file_hash(library),denoising_checkpoint=str(editor),
                 denoising_checkpoint_sha256=file_hash(editor),conditioned=True),

@@ -6,10 +6,10 @@ from pathlib import Path
 import pytest
 import torch
 
-from single_factor.hierarchical.comparison_resume import _prepare_extension
-from single_factor.hierarchical.comparison_training import NodeRunner, Study
-from single_factor.hierarchical.io import run_lock
-from single_factor.hierarchical.selection_config import file_hash
+from single_factor.hierarchical.comparison.resume import _prepare_extension
+from single_factor.hierarchical.comparison.training import NodeRunner, Study
+from single_factor.hierarchical.runtime.io import run_lock
+from single_factor.hierarchical.selection.config import file_hash
 
 
 @pytest.mark.skipif(not torch.cuda.is_available(), reason="需要CUDA设备")

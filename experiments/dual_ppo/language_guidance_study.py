@@ -1,6 +1,13 @@
 """Evaluate language grounding, bounded decoding, denoising and matched historical search."""
 from __future__ import annotations
 
+# Allow direct script execution from any working directory by adding the repo root.
+if __package__ in (None, ""):
+    import sys
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
+from experiments.dual_ppo.paths import LANGUAGE_ASSETS
 import argparse
 from collections import Counter, defaultdict
 import gc
@@ -13,28 +20,28 @@ import numpy as np
 import pandas as pd
 import torch
 
-from annual_long_train import OUTPUT as ANNUAL
-from check_factor_search import CHECK_THRESHOLDS, check_marks, search_schedule
-from check_ppo_design import evaluator_for
-from generate_language_guidance import cases
-from history_run import ROOT
-from language_guidance import FAMILIES, Guide, GuideCompiler, LanguageGuidedKernel, OPERATORS, attach_language_menu, read_guides
-from progressive_lower_study import independent_tasks, inverse_pairs
-from subexpression_editor import attach_menu
-from subexpression_study import OUTPUT as ORIGINAL_SHORT
-from train_continuation_budget_trial import create_editor
+from experiments.dual_ppo.annual_long_train import OUTPUT as ANNUAL
+from experiments.dual_ppo.diagnostics.check_factor_search import CHECK_THRESHOLDS, check_marks, search_schedule
+from experiments.dual_ppo.diagnostics.check_ppo_design import evaluator_for
+from experiments.dual_ppo.language.generate_language_guidance import cases
+from experiments.dual_ppo.history_run import ROOT
+from experiments.dual_ppo.language.language_guidance import FAMILIES, Guide, GuideCompiler, LanguageGuidedKernel, OPERATORS, attach_language_menu, read_guides
+from experiments.dual_ppo.lower.progressive_lower_study import independent_tasks, inverse_pairs
+from experiments.dual_ppo.lower.subexpression_editor import attach_menu
+from experiments.dual_ppo.lower.subexpression_study import OUTPUT as ORIGINAL_SHORT
+from experiments.dual_ppo.joint.train_continuation_budget_trial import create_editor
 from single_factor.data import PanelData
-from single_factor.hierarchical.ast import Grammar, Node, walk
-from single_factor.hierarchical.comparison_training import seed_all, seed_number
-from single_factor.hierarchical.io import run_lock, save_json, save_torch
-from single_factor.hierarchical.models import LowerPolicy, LowerTask
-from single_factor.hierarchical.rpn import RPNKernel
-from single_factor.hierarchical.selection_config import file_hash
-from single_factor.hierarchical.selection_search import CandidatePool, proposal_rng
+from single_factor.hierarchical.expressions.ast import Grammar, Node, walk
+from single_factor.hierarchical.comparison.training import seed_all, seed_number
+from single_factor.hierarchical.runtime.io import run_lock, save_json, save_torch
+from single_factor.hierarchical.generation.models import LowerPolicy, LowerTask
+from single_factor.hierarchical.expressions.rpn import RPNKernel
+from single_factor.hierarchical.selection.config import file_hash
+from single_factor.hierarchical.selection.search import CandidatePool, proposal_rng
 
 
 OUTPUT = ROOT / "var/experiments/market_dual_csi_language_guidance_20261221"
-ASSETS = Path(__file__).resolve().parent / "assets/language_guidance"
+ASSETS = LANGUAGE_ASSETS
 POOLS = ("csi300", "csi500")
 MENU_SIZE = 48
 

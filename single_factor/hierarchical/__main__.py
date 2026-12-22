@@ -7,7 +7,7 @@ import json
 from pathlib import Path
 import traceback
 
-from .io import event, run_lock, save_json, digest, BudgetExpired, check_budget
+from single_factor.hierarchical.runtime.io import event, run_lock, save_json, digest, BudgetExpired, check_budget
 
 
 def load_config(path):
@@ -20,7 +20,7 @@ def load_config(path):
     path = Path(path).resolve()
     config = json.loads(path.read_text(encoding="utf-8-sig"))
     if config.get("architecture") == "candidate_selection":
-        from .selection_config import load_selection_config
+        from single_factor.hierarchical.selection.config import load_selection_config
         return load_selection_config(path)
     if config.get("architecture") not in {None, "start_scheduler"}:
         raise ValueError("unknown hierarchical architecture")
@@ -143,7 +143,8 @@ def load_config(path):
             config["data_fingerprints"][f"{task['name']}.{role}"] = fingerprint.hexdigest()
             cache_fingerprints[cache] = fingerprint.hexdigest()
     # 源码按原始字节计算指纹，增加注释也会改变新运行的实现身份。
-    sources = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in Path(__file__).parent.glob("*.py")}
+    # 使用相对路径和递归扫描，保证迁入子包的模块仍被纳入身份清单。
+    sources = {p.relative_to(Path(__file__).parent).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest() for p in Path(__file__).parent.rglob("*.py")}
     factor_root = Path(__file__).parents[1]
     for name in ("data.py", "expression.py", "_vendor/alphagen/data/expression.py",
                  "_vendor/alphagen/utils/correlation.py"):
@@ -168,8 +169,8 @@ def run(config, output, resume=False, progress_callback=None):
     通过目录锁保护检查点，首次运行保存源码快照，resume 控制是否恢复已有状态。
     进度可交给回调处理，预算中止和异常会写入对应记录后继续抛出。
     """
-    from .training import Campaign
-    from .experiments import evaluate_campaign
+    from single_factor.hierarchical.generation.training import Campaign
+    from single_factor.hierarchical.runtime.experiments import evaluate_campaign
     output = Path(output)
     with run_lock(output):
         try:
@@ -178,12 +179,15 @@ def run(config, output, resume=False, progress_callback=None):
             if not snapshot.exists():
                 # 首次运行冻结源码，历史实验的重放依据是该目录自己的快照。
                 snapshot.mkdir()
-                for source in Path(__file__).parent.glob("*.py"):
-                    copy2(source, snapshot / source.name)
+                # 递归复制子包目录，保持源码快照中的相对目录结构。
+                for source in Path(__file__).parent.rglob("*.py"):
+                    target = snapshot / source.relative_to(Path(__file__).parent)
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    copy2(source, target)
             if not (output / "progress.json").exists():
                 save_json(output / "progress.json", {"phase": "initialization", "configuration_hash": config["fingerprint"]})
             if config.get("architecture") == "candidate_selection":
-                from .selection_training import SelectionCampaign
+                from single_factor.hierarchical.selection.training import SelectionCampaign
                 return SelectionCampaign(config, output, resume, progress_callback).run()
             campaign = Campaign(config, output, resume, progress_callback)
             campaign.run()
@@ -203,7 +207,7 @@ def run_suite(config, output, seeds, resume=False):
     """按不同种子独立训练网络，每个模型的重复搜索采样在该模型内部统计。"""
     # suite 的种子控制独立模型训练，evaluation.seeds 只控制同一模型的搜索采样。
     from copy import deepcopy
-    from .experiments import aggregate
+    from single_factor.hierarchical.runtime.experiments import aggregate
     output = Path(output)
     if not seeds or len(set(seeds)) != len(seeds) or any(seed < 0 for seed in seeds):
         raise ValueError("training seeds must be distinct nonnegative integers")
@@ -249,7 +253,7 @@ def finalize_suite(config, output, seeds, rows):
 
     rows 以独立训练模型为统计单位，结果及完成进度分别写入输出目录。
     """
-    from .experiments import aggregate
+    from single_factor.hierarchical.runtime.experiments import aggregate
     output = Path(output)
     result = {"status": "complete", "training_seeds": seeds,
               "independent_training_runs": len(seeds), "interval_unit": "training_seed",

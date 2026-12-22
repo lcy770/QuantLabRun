@@ -23,10 +23,10 @@ import torch
 
 from mining_persistence import month_ranges
 from ppo_random_comparison import Handler as BaseHandler, catalog, configure_baseline, dashboard, eligible
-from single_factor.hierarchical.ast import Grammar, Node
-from single_factor.hierarchical.evaluation import load_slice
-from single_factor.hierarchical.io import clean, save_json
-from single_factor.hierarchical.selection_evaluation import SelectionEvaluator
+from single_factor.hierarchical.expressions.ast import Grammar, Node
+from single_factor.hierarchical.generation.evaluation import load_slice
+from single_factor.hierarchical.runtime.io import clean, save_json
+from single_factor.hierarchical.selection.evaluation import SelectionEvaluator
 
 
 PORT = 4191
