@@ -6,6 +6,7 @@
 
 ## 架构与实现
 
+- [QuantLabRun 仓库重构说明（目录树、入口迁移与历史复现）](architecture/QuantLabRun仓库重构说明.md)
 - [双层PPO代码实现说明_20261116.md](architecture/双层PPO代码实现说明_20261116.md)
 - [双层PPO实现与实验说明_20261106.md](architecture/双层PPO实现与实验说明_20261106.md)
 
