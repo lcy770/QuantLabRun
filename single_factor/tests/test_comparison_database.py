@@ -8,8 +8,9 @@ import pandas as pd
 import pytest
 
 from repositories import clickhouse, snapshot_store
-from single_factor.hierarchical import comparison_cli, comparison_data
-from single_factor.hierarchical.io import save_json
+from single_factor.hierarchical import comparison_cli
+from single_factor.hierarchical.comparison import data as comparison_data
+from single_factor.hierarchical.runtime.io import save_json
 
 
 def test_rolling_tasks_follow_snapshot_dates(tmp_path):
@@ -132,7 +133,7 @@ def test_database_cli_and_offline_snapshot(tmp_path, monkeypatch, missing_day, a
     assert np.array_equal(np.load(copy / "close.npy"), np.load(output / "close.npy"), equal_nan=True)
     tasks, _ = comparison_data.design_tasks(copy)
     comparison_data.validate_cache(copy, tasks, 100, 20, comparison_data.FIELDS)
-    from single_factor.hierarchical.comparison_study import prepare_protocol
+    from single_factor.hierarchical.comparison.study import prepare_protocol
     protocol = prepare_protocol(copy, tmp_path / "protocol", profile="smoke", device="cpu")
     assert protocol["dates"]["training_information_start"] == "2025-07-01"
     assert protocol["dates"]["training_label_cutoff"] == "2026-11-16"

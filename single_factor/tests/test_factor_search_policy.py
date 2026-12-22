@@ -5,10 +5,10 @@ from types import SimpleNamespace
 import pytest
 import torch
 
-from single_factor.hierarchical.ast import Grammar
+from single_factor.hierarchical.expressions.ast import Grammar
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "experiments" / "dual_ppo"))
-from factor_search_policy import PORTFOLIO_DRAWS, SearchEditor, persistent_portfolio_ranking, portfolio_menu
+from experiments.dual_ppo.lower.factor_search_policy import PORTFOLIO_DRAWS, SearchEditor, persistent_portfolio_ranking, portfolio_menu
 
 
 def test_discovery_masks_only_the_first_stop_and_replays_it(monkeypatch):
@@ -31,7 +31,7 @@ def test_discovery_masks_only_the_first_stop_and_replays_it(monkeypatch):
 
 
 def test_portfolio_comparison_uses_fixed_count_and_only_precheck_data():
-    from single_factor.hierarchical.selection_models import SelectionObservation
+    from single_factor.hierarchical.selection.models import SelectionObservation
 
     def trade(members, weights, window):
         assert window == "validation"

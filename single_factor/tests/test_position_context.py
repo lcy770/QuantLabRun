@@ -3,9 +3,9 @@ import random
 import pytest
 import torch
 
-from single_factor.hierarchical.ast import Grammar, Node
-from single_factor.hierarchical.models import LowerPolicy, LowerTask, UpperPolicy
-from single_factor.hierarchical.training import Campaign, model_bundle, restore_models
+from single_factor.hierarchical.expressions.ast import Grammar, Node
+from single_factor.hierarchical.generation.models import LowerPolicy, LowerTask, UpperPolicy
+from single_factor.hierarchical.generation.training import Campaign, model_bundle, restore_models
 from single_factor.tests.test_hierarchical_search import tiny_training_config
 
 

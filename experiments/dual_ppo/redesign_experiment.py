@@ -1,6 +1,13 @@
 """Paired ablations and parallel 48-hour training for the repaired dual PPO."""
 from __future__ import annotations
 
+# Allow direct script execution from any working directory by adding the repo root.
+if __package__ in (None, ""):
+    import sys
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
+from experiments.dual_ppo.protocol import source_manifest
 import argparse
 from copy import deepcopy
 from datetime import date, datetime
@@ -9,23 +16,23 @@ import json
 from pathlib import Path
 from random import Random
 from time import perf_counter
-from unittest.mock import patch
 
 import numpy as np
 import torch
+from single_factor.hierarchical.compatibility.checkpoint import load_checkpoint
 
-from annual_long_train import OUTPUT as PREVIOUS, LongGenerator, monthly_ic, selector_for
-from check_factor_search import CHECK_THRESHOLDS, check_marks
-from history_run import ROOT, compact_task, keep_computer_awake
-from redesign_objective import ARMS, DiscoveryBank, RedesignedGenerator, PersistentEvaluator, PersistentSwapScores, collect_novel, redesigned_selector
-import upper_swap_study as upper
-from single_factor.hierarchical.ast import Grammar, Node
-from single_factor.hierarchical.comparison_training import seed_all, seed_number
-from single_factor.hierarchical.comparison_metrics import prediction_for, prediction_rank_ic
-from single_factor.hierarchical.io import digest, save_json, save_torch, run_lock
-from single_factor.hierarchical.selection_config import file_hash
-from single_factor.hierarchical.selection_evaluation import SelectionEvaluator
-from single_factor.hierarchical.selection_search import CandidatePool, StartBank, build_candidate_pool, select_members
+from experiments.dual_ppo.annual_long_train import OUTPUT as PREVIOUS, LongGenerator, monthly_ic, selector_for
+from experiments.dual_ppo.diagnostics.check_factor_search import CHECK_THRESHOLDS, check_marks
+from experiments.dual_ppo.history_run import ROOT, compact_task, keep_computer_awake
+from experiments.dual_ppo.joint.redesign_objective import ARMS, DiscoveryBank, RedesignedGenerator, PersistentEvaluator, PersistentSwapScores, collect_novel, redesigned_selector
+import experiments.dual_ppo.upper.policy.upper_swap_study as upper
+from single_factor.hierarchical.expressions.ast import Grammar, Node
+from single_factor.hierarchical.comparison.training import seed_all, seed_number
+from single_factor.hierarchical.evaluation.metrics import prediction_for, prediction_rank_ic
+from single_factor.hierarchical.runtime.io import digest, save_json, save_torch, run_lock
+from single_factor.hierarchical.selection.config import file_hash
+from single_factor.hierarchical.selection.evaluation import SelectionEvaluator
+from single_factor.hierarchical.selection.search import CandidatePool, StartBank, build_candidate_pool, select_members
 
 
 OUTPUT=ROOT/"var/experiments/market_dual_csi_reward_critic_20261220"
@@ -80,7 +87,9 @@ def prepare(pool,arm,stage,batches,hours,attempts):
               annual_task=protocol["annual_task"],dates=protocol["dates"],
               reward=config["reward"],data_fields=config["grammar"]["fields"],
               feedback_days=60 if arm=="persistence" else 20,
-              source_code_sha256={p.name:file_hash(p) for p in (Path(__file__),Path(__file__).with_name("redesign_objective.py"))},
+              # Version 2 hashes full repo-relative paths, avoiding basename collisions
+              # between modules such as generation/models.py and selection/models.py.
+              protocol_version=2, source_code_sha256=source_manifest(),
               warm_start="same frozen pre-long-training policy weights; fresh optimizers for all ablations",
               annual_is_development=True)
     return config,spec
@@ -172,7 +181,7 @@ def train(home,config,spec,grammar,initial):
     generator,selector=models(grammar,config,initial,spec["arm"])
     checkpoint=home/"checkpoint.pt"
     if checkpoint.exists():
-        saved=torch.load(checkpoint,map_location="cpu",weights_only=False)
+        saved=load_checkpoint(checkpoint,map_location="cpu")
         if saved["identity"]!=digest(spec):raise ValueError("Incompatible checkpoint protocol")
         if saved["state"]["phase"]=="complete":return
         generator.restore(saved["generator"]);selector.restore(saved["selector"])
@@ -180,7 +189,7 @@ def train(home,config,spec,grammar,initial):
         initial_rosters=saved["initial_rosters"]
         del saved
     else:
-        parent=torch.load(spec["parent_checkpoint"],map_location="cpu",weights_only=False)
+        parent=load_checkpoint(spec["parent_checkpoint"],map_location="cpu")
         if spec["arm"]=="current":generator.policy.load_state_dict(parent["generator"]["policy"])
         else:generator.warm_start(parent["generator"])
         selector.policy.load_state_dict(parent["selector"]["policy"])
@@ -213,8 +222,12 @@ def train(home,config,spec,grammar,initial):
                                                       f"upper_pool_{iteration}",spec["arm"],background,False)
         rosters[name]=fresh.candidates
         if fresh.candidates:
-            with patch.object(upper,"ExactSwapScores",PersistentSwapScores if persistent else upper.ExactSwapScores):
-                upper_metrics=upper.train_window(selector,evaluator,fresh.candidates,f"{name}:{iteration}","swap")
+            # Inject the persistence-aware score class explicitly instead of patching
+            # the module global, so nested or concurrent calls keep their own factory.
+            upper_metrics = upper.train_window(
+                selector, evaluator, fresh.candidates, f"{name}:{iteration}", "swap",
+                score_factory=PersistentSwapScores if persistent else upper.ExactSwapScores,
+            )
         else:upper_metrics={"episodes":0,"mean_ic":0.,"mean_reward":0.}
         elapsed=perf_counter()-started
         state["seconds"]+=elapsed;state["batches"]+=1
@@ -242,10 +255,10 @@ def annual_verify(home,config,spec,grammar,initial):
     lock_path=target/"locked_candidates.pt"
     identity=file_hash(checkpoint)
     if lock_path.exists():
-        locked=torch.load(lock_path,map_location="cpu",weights_only=False)
+        locked=load_checkpoint(lock_path,map_location="cpu")
         if locked["model_sha256"]!=identity:raise ValueError("Frozen annual model changed")
     else:
-        saved=torch.load(checkpoint,map_location="cpu",weights_only=False)
+        saved=load_checkpoint(checkpoint,map_location="cpu")
         if saved["state"]["phase"]!="complete":raise ValueError("Annual verification requires completed training")
         generator,selector=models(grammar,config,initial,spec["arm"])
         generator.restore(saved["generator"]);selector.restore(saved["selector"])

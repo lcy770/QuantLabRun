@@ -1,6 +1,12 @@
 """Prepare the two point-in-time CSI panels and a market-conditioned PPO protocol."""
 from __future__ import annotations
 
+# Allow direct script execution from any working directory by adding the repo root.
+if __package__ in (None, ""):
+    import sys
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
 import argparse
 import json
 from pathlib import Path
@@ -9,13 +15,12 @@ import sys
 import numpy as np
 import pandas as pd
 
-ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT))
+from experiments.dual_ppo.paths import ROOT
 
-from single_factor.hierarchical.comparison_data import design_tasks
-from single_factor.hierarchical.io import digest, save_json
-from single_factor.hierarchical.selection_config import file_hash, load_selection_config
-from single_factor.hierarchical.selection_evaluation import load_selection_task
+from single_factor.hierarchical.comparison.data import design_tasks
+from single_factor.hierarchical.runtime.io import digest, save_json
+from single_factor.hierarchical.selection.config import file_hash, load_selection_config
+from single_factor.hierarchical.selection.evaluation import load_selection_task
 
 POOLS = ("csi300", "csi500")
 LIBRARY = ROOT / "var/experiments/csi_seed_library_2025_2026/expanded"

@@ -14,6 +14,14 @@
 | datasets/ppo_reference_20260213 | 历史流程测试参考面板 |
 | docs | 双层 PPO 设计与实验记录 |
 
+[研究文档导航](docs/README.md) · [实验入口与旧版复现](experiments/dual_ppo/README.md)
+
+### 如何查找代码
+
+- 在 single_factor/hierarchical 下，expressions 管理公式，generation 负责生成，selection 负责组合与替换评分，learning 实现 PPO，evaluation 提供公共指标。comparison 组织对照实验，runtime 管理运行与验证，compatibility 读取历史训练对象。
+- 单因子专项研究在 single_factor/studies，配置和面板准备入口仍在 single_factor 根目录。
+- 双层实验保留原有主入口。各实验的具体位置见[实验指南](experiments/dual_ppo/README.md)。
+
 ## 环境
 
 ```bash

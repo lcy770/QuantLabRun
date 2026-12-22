@@ -1,8 +1,14 @@
 """Use the selected per-pool lower and upper settings from the completed comparison."""
+# Allow direct script execution from any working directory by adding the repo root.
+if __package__ in (None, ""):
+    import sys
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
 from argparse import ArgumentParser
 
-from improved_dual_per_pool_study import OUTPUT, run
-from strict_coverage_study import POOLS, read_json
+from experiments.dual_ppo.joint.improved_dual_per_pool_study import OUTPUT, run
+from experiments.dual_ppo.common import POOLS, read_json
 
 
 def main():

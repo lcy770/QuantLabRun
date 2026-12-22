@@ -1,4 +1,4 @@
-from single_factor.hierarchical.ppo import complete_returns, immediate_targets
+from single_factor.hierarchical.learning.ppo import complete_returns, immediate_targets
 
 
 def test_immediate_credit_keeps_actual_episode_returns_and_old_policy_evidence():

@@ -1,5 +1,35 @@
 # 双层 PPO 对比实验与跨机运行
 
+## 目录与入口
+
+从仓库根目录运行。主训练、语言研究、奖励修订、年度训练、市场研究、历史运行和指定方案入口仍在本目录。历史配置和 assets 保留原路径。
+
+| 研究任务 | 目录 |
+| --- | --- |
+| 组合规模、奖励与权重 | upper/count、upper/policy、upper/portfolio |
+| 滚动选择、执行、数据口径与诊断 | upper/rolling、upper/execution、upper/data、upper/diagnostics |
+| 因子生成、联合训练与语言指导 | lower、joint、language |
+| 回测、覆盖率、诊断与基线 | evaluation、coverage_studies、diagnostics、baselines |
+| 数据准备、监督程序与测试 | data、launch、tests |
+
+移动后的专项脚本使用模块名启动，例如原 upper_swap_study.py 对应以下命令。
+
+~~~powershell
+python -m experiments.dual_ppo.upper.policy.upper_swap_study --help
+python -m pytest -q experiments/dual_ppo/tests
+~~~
+
+## 旧实验复现与续训
+
+重构前快照为 Git 提交 318c576。严格复现或续训时请使用产生原始实验的提交、原依赖版本、数据面板、协议、父模型和检查点。可通过以下命令在独立目录取出本次迁移前的代码。
+
+~~~powershell
+git worktree add --detach ../QuantLabRun-318c576 318c576
+~~~
+
+工作树不会包含本地 var 产物。先核对历史协议中的绝对路径、资产摘要和运行环境。重构后的联合训练使用版本 2 的源码清单。新实验请指定独立的 --output 目录，避免与旧运行冲突。仅为受信任的历史训练对象转换模块名，禁止通过修改原协议或跳过校验来恢复训练。旧结果若依赖更早的代码，应以对应提交为准。
+
+
 本目录提供五组实验的可迁移模板、公共公式库和股票名单。所有命令在仓库根目录运行。Windows PowerShell 与 Linux shell 均可执行下方逐行命令。
 
 
@@ -16,7 +46,7 @@
 训练和评价沿用本机冻结的股票池面板、既有父模型及时间协议。先迁移 var/ 中的对应面板、协议、父检查点及去噪编辑器检查点，并校验文件路径。安装 requirements-experiments.txt 后可直接校验随仓库提供的语言模板和起始库：
 
 ```powershell
-python -m pytest -q experiments/dual_ppo/test_language_guidance.py
+python -m pytest -q experiments/dual_ppo/tests/test_language_guidance.py
 python experiments/dual_ppo/language_guidance_study.py --translation-only
 ```
 
@@ -39,7 +69,7 @@ r_{\mathrm{lower}}=Q(f)-\kappa\frac{t(f)}{t_{\mathrm{ref}}}+\eta D(f,S),\qquad
 U(S)=\alpha\overline{\mathrm{IC}}(S)-\beta\sigma_{\mathrm{block}}(S)-\gamma H(S).
 \]
 
-方向只在 F 固定，Q 和四项准入在 G 计算，上层输入只来自 A，训练终点奖励在 R 计算。2026年11月19日用户明确确认：H使用反馈段R；D在单独训练下层时有效权重0，交替训练时权重1。实验模板设置η=1，独立阶段显式关闭反馈，日志记录 `eta_effective`。D使用其他成员固定、移除一个成员后重新等权的效用差。α=50、β=25、γ=0.5、κ=0.05仍为待标定初值。公共门槛为 IC≥0.02、RankIC≥0.01、ICIR≥0.1、覆盖率≥0.8。当前审计及GPU验证边界见 [当前算法与训练核验](../../docs/双层PPO_当前算法与训练核验_20261119.md)。
+方向只在 F 固定，Q 和四项准入在 G 计算，上层输入只来自 A，训练终点奖励在 R 计算。2026年11月19日用户明确确认：H使用反馈段R；D在单独训练下层时有效权重0，交替训练时权重1。实验模板设置η=1，独立阶段显式关闭反馈，日志记录 `eta_effective`。D使用其他成员固定、移除一个成员后重新等权的效用差。α=50、β=25、γ=0.5、κ=0.05仍为待标定初值。公共门槛为 IC≥0.02、RankIC≥0.01、ICIR≥0.1、覆盖率≥0.8。当前审计及GPU验证边界见 [当前算法与训练核验](../../docs/diagnostics/双层PPO_当前算法与训练核验_20261119.md)。
 
 | 组 | 节点 | 实际实现 |
 | --- | --- | --- |

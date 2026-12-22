@@ -13,9 +13,9 @@ import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from mining_window_report import METRICS, POOLS, html_table, interval, load_snapshot, page, simple_row
-from single_factor.hierarchical.ast import Grammar, Node
-from single_factor.hierarchical.evaluation import load_slice
-from single_factor.hierarchical.selection_evaluation import SelectionEvaluator
+from single_factor.hierarchical.expressions.ast import Grammar, Node
+from single_factor.hierarchical.generation.evaluation import load_slice
+from single_factor.hierarchical.selection.evaluation import SelectionEvaluator
 
 
 def month_ranges(dates, end, horizon, future, months):

@@ -19,7 +19,7 @@ sys.path.insert(0,str(ROOT/"experiments/tools/csi_history"))
 from assemble import (attach_by_date, attach_float, attach_financial, equity_quotes,
                       financial_events, FINANCIAL_FIELDS, float_history, panel_quotes, path_for, STORE)
 from single_factor.data import PanelData
-from single_factor.hierarchical.ast import Grammar, walk
+from single_factor.hierarchical.expressions.ast import Grammar, walk
 from single_factor.prepare_budget_study import forward_labels, missing_turnover, reference_panel
 
 POOLS = ("csi300","csi500")

@@ -3,9 +3,9 @@ import random
 import pytest
 import torch
 
-from single_factor.hierarchical.ast import Grammar, Node, replace
-from single_factor.hierarchical.models import LowerPolicy, LowerTask
-import single_factor.hierarchical.models as models
+from single_factor.hierarchical.expressions.ast import Grammar, Node, replace
+from single_factor.hierarchical.generation.models import LowerPolicy, LowerTask
+import single_factor.hierarchical.generation.models as models
 
 
 def kernel(strict=True):

@@ -4,11 +4,11 @@ import json
 import pytest
 import torch
 
-from single_factor.hierarchical.ast import Grammar, Node, walk
-from single_factor.hierarchical.models import LowerPolicy, LowerTask, RPNEncoder, UpperPolicy
-from single_factor.hierarchical.ppo import continuation_returns, update
-from single_factor.hierarchical.training import Campaign, create_corpus, model_bundle, restore_models
-from single_factor.hierarchical.io import digest
+from single_factor.hierarchical.expressions.ast import Grammar, Node, walk
+from single_factor.hierarchical.generation.models import LowerPolicy, LowerTask, RPNEncoder, UpperPolicy
+from single_factor.hierarchical.learning.ppo import continuation_returns, update
+from single_factor.hierarchical.generation.training import Campaign, create_corpus, model_bundle, restore_models
+from single_factor.hierarchical.runtime.io import digest
 from single_factor.tests.test_hierarchical_search import tiny_training_config
 
 

@@ -12,17 +12,17 @@ import pytest
 import torch
 
 from single_factor.data import PanelData
-from single_factor.hierarchical.ast import Grammar
-from single_factor.hierarchical.evaluation import Slice, normalize
-from single_factor.hierarchical.selection_evaluation import (
+from single_factor.hierarchical.expressions.ast import Grammar
+from single_factor.hierarchical.generation.evaluation import Slice, normalize
+from single_factor.hierarchical.selection.evaluation import (
     SelectionEvaluator, block_deviation, daily_correlation, load_selection_task,
     member_deficiency, pairwise_day_correlation, quality_score,
 )
-from single_factor.hierarchical.selection_models import GeneratorPolicy, SelectorPolicy
-from single_factor.hierarchical.selection_search import (
+from single_factor.hierarchical.selection.models import GeneratorPolicy, SelectorPolicy
+from single_factor.hierarchical.selection.search import (
     CandidatePool, ProposalCollector, StartBank, collect_proposal, select_members,
 )
-from single_factor.hierarchical.selection_training import SelectionCampaign, restore_selection_models
+from single_factor.hierarchical.selection.training import SelectionCampaign, restore_selection_models
 
 
 torch.set_num_threads(1)
@@ -132,7 +132,7 @@ def test_collect_proposal_rng_resolves_cuda_device(monkeypatch, device_name, exp
 def test_collect_proposal_cuda_backend_restores_rng(tmp_path, monkeypatch, device_name):
     """在GPU上通过实际扩散后端验证默认设备、重复采样和随机状态恢复。"""
     from single_factor.hierarchical.__main__ import load_config
-    from single_factor.hierarchical.comparison_generators import DiffusionBackend
+    from single_factor.hierarchical.comparison.generators import DiffusionBackend
 
     monkeypatch.setenv("CUBLAS_WORKSPACE_CONFIG", ":4096:8")
     config = load_config(config_file(tmp_path))
@@ -199,7 +199,7 @@ def test_utility_equal_weights_missing_and_leave_one_out_match_direct_calculatio
 
 def test_start_bank_rejects_duplicate_signals_within_and_across_batches():
     """起点池只添加达标的新信号，不能绕过候选池去重或在下一批重复入库。"""
-    from single_factor.hierarchical.selection_evaluation import Candidate
+    from single_factor.hierarchical.selection.evaluation import Candidate
 
     g = grammar()
     first = Candidate(g.parse("close"), 1, .5, {}, "same_signal", "first")
@@ -432,7 +432,7 @@ def test_config_rejects_bad_weights_and_label_overlap(tmp_path):
 
 
 def test_platform_bridge_uses_four_training_sections_and_sealed_test(tmp_path):
-    from single_factor.hierarchical.bridge import run_from_runtime
+    from single_factor.hierarchical.runtime.bridge import run_from_runtime
     path = config_file(tmp_path)
     template = json.loads(path.read_text())
     template["upper"]["joint_iterations"] = 0
@@ -559,7 +559,7 @@ def test_daily_pearson_matches_numpy_on_common_finite_samples():
 
 def test_numeric_verification_entry_point_supports_new_architecture(tmp_path):
     from single_factor.hierarchical.__main__ import load_config
-    from single_factor.hierarchical.verify import check
+    from single_factor.hierarchical.runtime.verify import check
     result = check(load_config(config_file(tmp_path)))
     assert result["combination_ic_max_error"] < 1e-9
     assert result["sampler_logp_max_error"] < 2e-5

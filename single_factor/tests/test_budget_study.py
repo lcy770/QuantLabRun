@@ -11,7 +11,7 @@ def increment_under_cache_lock(job):
     import json
     import time
     from pathlib import Path
-    from single_factor.hierarchical.io import cache_write_lock
+    from single_factor.hierarchical.runtime.io import cache_write_lock
     directory, iterations = job
     directory = Path(directory)
     for _ in range(iterations):
@@ -44,17 +44,17 @@ def test_missing_turnover_masks_marketwide_placeholders_and_preserves_stock_zero
 import torch
 
 from single_factor.prepare_budget_study import reference_panel, forward_labels
-from single_factor.hierarchical.ast import Node
-from single_factor.hierarchical.evaluation import load_slice, PoolStats
-from single_factor.hierarchical.models import UpperPolicy
-from single_factor.hierarchical.ppo import update
-from single_factor.hierarchical.search import Archive
+from single_factor.hierarchical.expressions.ast import Node
+from single_factor.hierarchical.generation.evaluation import load_slice, PoolStats
+from single_factor.hierarchical.generation.models import UpperPolicy
+from single_factor.hierarchical.learning.ppo import update
+from single_factor.hierarchical.generation.search import Archive
 from single_factor.tests.test_hierarchical_search import evaluator, grammar, search_settings, write_panel_cache
 
 
 def test_cached_tree_size_counts_repeated_subtrees_and_survives_pickle():
     import pickle
-    from single_factor.hierarchical.ast import walk
+    from single_factor.hierarchical.expressions.ast import walk
     branch = Node("add", (Node("close"), Node("open")))
     tree = Node("add", (branch, branch))
     assert tree.node_count == 7
@@ -69,7 +69,7 @@ def test_cached_tree_size_counts_repeated_subtrees_and_survives_pickle():
     "sub(ts_mean(close,5),open)", "add(add(close,open),add(close,open))",
 ])
 def test_fast_edit_pruning_preserves_full_validated_action_set(monkeypatch, text):
-    from single_factor.hierarchical.ast import Grammar
+    from single_factor.hierarchical.expressions.ast import Grammar
     settings = dict(fields=["open", "close", "volume"],
                     operators=["add", "sub", "div", "ts_mean", "ts_std"],
                     windows=[1, 5], constants=[0., 1.], max_nodes=7,
@@ -150,14 +150,14 @@ def test_ppo_kl_limit_stops_additional_updates():
 
 
 def test_wall_deadline_is_explicit_and_resumable(monkeypatch):
-    from single_factor.hierarchical.io import BudgetExpired, check_budget
+    from single_factor.hierarchical.runtime.io import BudgetExpired, check_budget
     monkeypatch.setenv("QUANTLAB_DEADLINE_EPOCH", "0")
     with pytest.raises(BudgetExpired):
         check_budget()
 
 
 def test_rpn_training_reward_never_accesses_search_panel(tmp_path):
-    from single_factor.hierarchical.experiments import original_ppo
+    from single_factor.hierarchical.runtime.experiments import original_ppo
     e = evaluator()
     e.search.panel._arrays.clear()
     settings = {**search_settings(), "seconds": 5.0, "max_attempts": 20}

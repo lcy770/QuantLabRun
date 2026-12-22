@@ -6,13 +6,13 @@ from copy import deepcopy
 import pytest
 import torch
 
-import single_factor.hierarchical.ast as ast_module
-import single_factor.hierarchical.models as models_module
-from single_factor.hierarchical.ast import Grammar, Node
-from single_factor.hierarchical.models import LowerPolicy, LowerTask, UpperPolicy, RPNEncoder
-from single_factor.hierarchical.ppo import continuation_returns, update
-from single_factor.hierarchical.rpn import RPNKernel, RPNProgram
-from single_factor.hierarchical.training import Campaign, model_bundle, restore_models
+import single_factor.hierarchical.expressions.ast as ast_module
+import single_factor.hierarchical.generation.models as models_module
+from single_factor.hierarchical.expressions.ast import Grammar, Node
+from single_factor.hierarchical.generation.models import LowerPolicy, LowerTask, UpperPolicy, RPNEncoder
+from single_factor.hierarchical.learning.ppo import continuation_returns, update
+from single_factor.hierarchical.expressions.rpn import RPNKernel, RPNProgram
+from single_factor.hierarchical.generation.training import Campaign, model_bundle, restore_models
 from single_factor.tests.test_hierarchical_search import tiny_training_config
 
 

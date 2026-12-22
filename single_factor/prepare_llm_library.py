@@ -12,9 +12,9 @@ from urllib.error import HTTPError
 import numpy as np
 import torch
 
-from .hierarchical.ast import Grammar, Node, walk
-from .hierarchical.evaluation import load_task, Evaluator
-from .hierarchical.io import append_json, save_json, digest, event
+from single_factor.hierarchical.expressions.ast import Grammar, Node, walk
+from single_factor.hierarchical.generation.evaluation import load_task, Evaluator
+from single_factor.hierarchical.runtime.io import append_json, save_json, digest, event
 from custom_bt.ai_research.llm_client import create_llm_client
 
 
@@ -123,8 +123,8 @@ def score_candidate(record):
 
 def validate(config, output, workers, target):
     started = time.perf_counter()
-    dependencies = [Path(__file__), Path(__file__).parent / "hierarchical/evaluation.py",
-                    Path(__file__).parent / "hierarchical/ast.py", Path(__file__).parent / "data.py",
+    dependencies = [Path(__file__), Path(__file__).parent / "hierarchical/generation/evaluation.py",
+                    Path(__file__).parent / "hierarchical/expressions/ast.py", Path(__file__).parent / "data.py",
                     Path(__file__).parent / "_vendor/alphagen/data/expression.py",
                     Path(__file__).parent / "_vendor/alphagen/utils/correlation.py"]
     spec = {"implementation": {str(p.name): hashlib.sha256(p.read_bytes()).hexdigest() for p in dependencies},

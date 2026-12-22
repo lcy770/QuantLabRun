@@ -11,8 +11,8 @@ import torch
 
 from generate import CATEGORIES, CONFIG, EXTENDED_CATEGORIES, OUTPUT, ROOT, save
 sys.path.insert(0,str(ROOT))
-from single_factor.hierarchical.ast import Grammar, Node, walk
-from single_factor.hierarchical.io import digest
+from single_factor.hierarchical.expressions.ast import Grammar, Node, walk
+from single_factor.hierarchical.runtime.io import digest
 
 POOLS = ("csi300","csi500")
 METRICS=("ic","rank_ic","icir","coverage")

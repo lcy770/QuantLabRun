@@ -9,9 +9,9 @@ from time import perf_counter
 
 import torch
 
-from .hierarchical.io import save_json
-from .hierarchical.training import restore_models
-from .hierarchical.ppo import update
+from single_factor.hierarchical.runtime.io import save_json
+from single_factor.hierarchical.generation.training import restore_models
+from single_factor.hierarchical.learning.ppo import update
 
 
 def replay(path, config_path, output, threads=None):
